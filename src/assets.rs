@@ -69,6 +69,8 @@ pub mod images {}
 /// Definiciones de sintaxis adicionales para `syntect`.
 pub mod syntaxes {
     pub const TOML: &str = include_str!("../assets/syntaxes/TOML.sublime-syntax");
+    /// Tema de colores del editor en modo oscuro.
+    pub const BRASA: &str = include_str!("../assets/syntaxes/Brasa.tmTheme");
 }
 
 /// Fuentes Ubuntu (Ubuntu Font Licence, ver `assets/fonts/UFL.txt`).

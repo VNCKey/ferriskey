@@ -156,7 +156,7 @@ pub fn current() -> &'static Palette {
 /// que corresponde a la paleta activa.
 pub fn syntax_theme() -> &'static str {
     if current().is_dark {
-        "base16-ocean.dark"
+        "brasa"
     } else {
         "base16-ocean.light"
     }
@@ -303,8 +303,8 @@ mod tests {
 mod syntax_tests {
     #[test]
     fn syntax_themes_exist_in_syntect_defaults() {
-        let themes = syntect::highlighting::ThemeSet::load_defaults();
-        for name in ["base16-ocean.dark", "base16-ocean.light"] {
+        let themes = crate::ui::code_editor::cargar_temas();
+        for name in ["brasa", "base16-ocean.light"] {
             assert!(themes.themes.contains_key(name), "falta el tema {name}");
         }
     }

@@ -29,3 +29,31 @@ impl ThemeMode {
         }
     }
 }
+
+/// Ayudas visuales del editor del Code Lab. Todas vienen activadas.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EditorOptions {
+    /// Resalta la línea donde está el cursor.
+    #[serde(default = "activada")]
+    pub current_line: bool,
+    /// Líneas verticales en cada nivel de sangría.
+    #[serde(default = "activada")]
+    pub indent_guides: bool,
+    /// Un color por nivel de paréntesis, corchetes y llaves.
+    #[serde(default = "activada")]
+    pub rainbow_brackets: bool,
+}
+
+fn activada() -> bool {
+    true
+}
+
+impl Default for EditorOptions {
+    fn default() -> Self {
+        Self {
+            current_line: true,
+            indent_guides: true,
+            rainbow_brackets: true,
+        }
+    }
+}

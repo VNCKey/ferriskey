@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>name</key><string>Brasa</string>
+  <key>settings</key>
+  <array>
+    <dict><key>settings</key><dict>
+      <key>foreground</key><string>#DCE3EC</string>
+      <key>background</key><string>#0A0E14</string>
+      <key>caret</key><string>#FF9D42</string>
+      <key>selection</key><string>#2A3646</string>
+      <key>lineHighlight</key><string>#121924</string>
+    </dict></dict>
+
+    <dict><key>name</key><string>Comentarios</string><key>scope</key><string>comment</string>
+      <key>settings</key><dict><key>foreground</key><string>#6F7D93</string><key>fontStyle</key><string>italic</string></dict></dict>
+
+    <dict><key>name</key><string>Textos</string><key>scope</key><string>string, constant.character</string>
+      <key>settings</key><dict><key>foreground</key><string>#A8E6A1</string></dict></dict>
+
+    <dict><key>name</key><string>Números y constantes</string><key>scope</key><string>constant.numeric, constant.language, constant.other</string>
+      <key>settings</key><dict><key>foreground</key><string>#F5C46A</string></dict></dict>
+
+    <dict><key>name</key><string>Palabras clave</string><key>scope</key><string>keyword, storage, storage.type.function, storage.type.struct, storage.type.enum, storage.type.trait, storage.type.impl, storage.modifier, variable.language</string>
+      <key>settings</key><dict><key>foreground</key><string>#FF8F6B</string></dict></dict>
+
+    <dict><key>name</key><string>Operadores</string><key>scope</key><string>keyword.operator</string>
+      <key>settings</key><dict><key>foreground</key><string>#A3B1C4</string></dict></dict>
+
+    <dict><key>name</key><string>Tipos</string><key>scope</key><string>storage.type, entity.name.type, entity.name.struct, entity.name.enum, entity.name.trait, support.type, support.class</string>
+      <key>settings</key><dict><key>foreground</key><string>#F5C46A</string></dict></dict>
+
+    <dict><key>name</key><string>Funciones y macros</string><key>scope</key><string>entity.name.function, support.function, support.macro, entity.name.function.macro</string>
+      <key>settings</key><dict><key>foreground</key><string>#7FD1E8</string></dict></dict>
+
+    <dict><key>name</key><string>Lifetimes y atributos</string><key>scope</key><string>storage.modifier.lifetime, punctuation.definition.lifetime, meta.annotation, meta.attribute, entity.name.lifetime</string>
+      <key>settings</key><dict><key>foreground</key><string>#C7A2FF</string></dict></dict>
+
+    <dict><key>name</key><string>Claves y secciones</string><key>scope</key><string>entity.name.section, entity.name.tag, support.type.property-name, variable.other.key</string>
+      <key>settings</key><dict><key>foreground</key><string>#7FD1E8</string></dict></dict>
+  </array>
+</dict>
+</plist>

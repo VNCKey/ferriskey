@@ -204,6 +204,24 @@ fn capturas() {
     );
 }
 
+/// Código con lo que el editor sabe resaltar: lifetimes, macros, tipos y anidamiento.
+const CODIGO_EJEMPLO: &str = "// Devuelve el texto más largo
+fn mas_largo<'a>(x: &'a str, y: &'a str) -> &'a str {
+    if x.len() > y.len() { x } else { y }
+}
+
+struct Jugador {
+    nombre: String,
+    vidas: u8,
+}
+
+fn main() {
+    let jugador = Jugador { nombre: String::from(\"Ferris\"), vidas: 3 };
+    let largo = mas_largo(&jugador.nombre, \"rustacean\");
+    println!(\"{} tiene {} vidas\", largo, (jugador.vidas + 1));
+}
+";
+
 /// Code Lab con panel de retos y terminal abiertos: `cargo test capturas_code_lab -- --ignored`.
 #[test]
 #[ignore = "genera imágenes en target/capturas"]
@@ -220,6 +238,10 @@ fn capturas_code_lab() {
             app.ctx.progress.mark_done("lifetimes", 0, 6);
             app.ctx.progress.mark_done("lifetimes", 1, 6);
             app.ctx.progress.mark_done("generics", 0, 1);
+            app.ctx
+                .buffers
+                .get_mut(sesion(crate::sessions::lifetimes::ID))
+                .code = CODIGO_EJEMPLO.to_owned();
         });
     }
     capturar_con(
