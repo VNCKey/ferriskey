@@ -1,6 +1,7 @@
 //! Estado que comparten el shell, las sesiones y las herramientas.
 
 use crate::app::state::{EditorState, ProjectState, ScratchBuffers, TerminalState, UiState};
+use crate::core::progress::Progress;
 use crate::services::persistence::{SessionSnapshot, load_session, save_session};
 use crate::services::projects::ProjectService;
 use crate::sessions::SessionMeta;
@@ -16,6 +17,8 @@ pub struct AppContext {
     pub editor: EditorState,
     pub terminal: TerminalState,
     pub buffers: ScratchBuffers,
+    /// Retos superados; se guarda junto con la sesión.
+    pub progress: Progress,
 }
 
 impl AppContext {
@@ -26,6 +29,7 @@ impl AppContext {
             editor: EditorState::default(),
             terminal: TerminalState::default(),
             buffers: ScratchBuffers::new(metas),
+            progress: Progress::default(),
         }
     }
 
@@ -35,6 +39,7 @@ impl AppContext {
             return;
         };
         self.ui.theme = snapshot.theme;
+        self.progress = snapshot.progress;
         let Some(project) = snapshot.selected_project else {
             return;
         };
@@ -176,9 +181,15 @@ impl AppContext {
             selected_project: self.project.selected_project.clone(),
             selected_file: self.project.selected_file.clone(),
             theme: self.ui.theme,
+            progress: self.progress.clone(),
         }) {
             tracing::warn!(%error, "No se pudo guardar la sesión");
         }
+    }
+
+    /// Guarda el progreso tras superar un reto.
+    pub fn guardar_progreso(&self) {
+        self.guardar_preferencias();
     }
 
     pub fn guardar_proyecto_activo(&mut self) {

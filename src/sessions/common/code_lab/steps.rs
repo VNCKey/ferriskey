@@ -5,6 +5,7 @@ use eframe::egui;
 
 use super::{CodeLab, StepInfo};
 use crate::app::AppContext;
+use crate::core::progress::Progress;
 use crate::tools::project_explorer::panel::mostrar_project_explorer_drawer;
 use crate::tools::project_explorer::selector::buscar_ruta_proyecto;
 use crate::ui::{Colors, TextSize, fonts};
@@ -39,7 +40,7 @@ pub fn show(
                 .inner_margin(egui::Margin::ZERO),
         )
         .show(ui, |ui| {
-            header(ui, app, lab, steps.len());
+            header(ui, app, lab, key, steps.len());
 
             let list_height = (ui.available_height() - FILES_HEIGHT - 44.0).max(80.0);
             egui::ScrollArea::vertical()
@@ -52,7 +53,7 @@ pub fn show(
                     for (index, step) in steps.iter().enumerate() {
                         let state = if index == lab.step {
                             State::Current
-                        } else if lab.done.contains(&index) {
+                        } else if app.progress.is_done(key, index) {
                             State::Done
                         } else {
                             State::Pending
@@ -74,7 +75,7 @@ pub fn show(
     goto
 }
 
-fn header(ui: &mut egui::Ui, app: &AppContext, lab: &CodeLab, total: usize) {
+fn header(ui: &mut egui::Ui, app: &AppContext, lab: &CodeLab, key: &str, total: usize) {
     egui::Frame::new()
         .inner_margin(egui::Margin::symmetric(18, 16))
         .show(ui, |ui| {
@@ -98,9 +99,9 @@ fn header(ui: &mut egui::Ui, app: &AppContext, lab: &CodeLab, total: usize) {
                         .color(Colors::text_strong()),
                 );
             }
-            progress_bar(ui, total, lab);
+            progress_bar(ui, total, lab, &app.progress, key);
 
-            let done = lab.done.len().min(total);
+            let done = app.progress.done_count(key).min(total);
             ui.label(
                 egui::RichText::new(format!("{done} de {total} completados"))
                     .size(TextSize::SMALL)
@@ -120,7 +121,7 @@ fn header(ui: &mut egui::Ui, app: &AppContext, lab: &CodeLab, total: usize) {
 }
 
 /// Una pastilla por reto: verde si está hecho, acento si es el actual.
-fn progress_bar(ui: &mut egui::Ui, total: usize, lab: &CodeLab) {
+fn progress_bar(ui: &mut egui::Ui, total: usize, lab: &CodeLab, progress: &Progress, key: &str) {
     if total == 0 {
         return;
     }
@@ -130,7 +131,7 @@ fn progress_bar(ui: &mut egui::Ui, total: usize, lab: &CodeLab) {
     let width = (rect.width() - gap * (total as f32 - 1.0)) / total as f32;
     for index in 0..total {
         let x = rect.left() + index as f32 * (width + gap);
-        let color = if lab.done.contains(&index) {
+        let color = if progress.is_done(key, index) {
             Colors::success()
         } else if index == lab.step {
             Colors::accent()

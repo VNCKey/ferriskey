@@ -6,6 +6,7 @@ use eframe::egui;
 use super::side_panel::Navigation;
 use super::{CodeLab, StepInfo, editor, header, output, side_panel, steps};
 use crate::app::AppContext;
+use crate::core::progress::Progress;
 use crate::services::runner::ejecutar_codigo_cargo_run;
 use crate::tools::project_explorer::selector::buscar_ruta_proyecto;
 
@@ -47,19 +48,32 @@ pub fn mostrar_code_lab_shell(
     if let Some(index) = goto {
         lab.go_to(index.min(steps.len() - 1));
     }
-    apply_navigation(lab, navigation, steps.len());
+    if apply_navigation(lab, &mut app.progress, key, navigation, steps.len()) {
+        app.guardar_progreso();
+    }
 }
 
-/// Marca el reto como superado al avanzar y mueve el reto actual.
-fn apply_navigation(lab: &mut CodeLab, navigation: Navigation, total: usize) {
+/// Mueve el reto actual y marca como superado el que se deja atrás al avanzar.
+/// Devuelve `true` si el progreso cambió y conviene guardarlo.
+fn apply_navigation(
+    lab: &mut CodeLab,
+    progress: &mut Progress,
+    key: &str,
+    navigation: Navigation,
+    total: usize,
+) -> bool {
     let last = total.saturating_sub(1);
     match navigation {
-        Some(-1) => lab.go_to(lab.step.saturating_sub(1)),
-        Some(1) => {
-            lab.done.insert(lab.step);
-            lab.go_to((lab.step + 1).min(last));
+        Some(-1) => {
+            lab.go_to(lab.step.saturating_sub(1));
+            false
         }
-        _ => {}
+        Some(1) => {
+            let changed = progress.mark_done(key, lab.step, total);
+            lab.go_to((lab.step + 1).min(last));
+            changed
+        }
+        _ => false,
     }
 }
 
@@ -100,27 +114,42 @@ fn launch_run(ui: &egui::Ui, app: &mut AppContext) {
 
 #[cfg(test)]
 mod tests {
-    use super::{CodeLab, apply_navigation};
+    use super::{CodeLab, Progress, apply_navigation};
 
     #[test]
     fn next_marks_the_step_done_and_previous_does_not() {
         let mut lab = CodeLab::default();
-        apply_navigation(&mut lab, Some(1), 3);
+        let mut progress = Progress::default();
+        assert!(apply_navigation(
+            &mut lab,
+            &mut progress,
+            "demo",
+            Some(1),
+            3
+        ));
         assert_eq!(lab.step, 1);
-        assert!(lab.done.contains(&0));
+        assert!(progress.is_done("demo", 0));
 
-        apply_navigation(&mut lab, Some(-1), 3);
+        assert!(!apply_navigation(
+            &mut lab,
+            &mut progress,
+            "demo",
+            Some(-1),
+            3
+        ));
         assert_eq!(lab.step, 0);
-        assert_eq!(lab.done.len(), 1);
+        assert_eq!(progress.done_count("demo"), 1);
     }
 
     #[test]
     fn navigation_stays_within_the_steps() {
         let mut lab = CodeLab::default();
-        apply_navigation(&mut lab, Some(-1), 2);
+        let mut progress = Progress::default();
+        apply_navigation(&mut lab, &mut progress, "demo", Some(-1), 2);
         assert_eq!(lab.step, 0);
-        apply_navigation(&mut lab, Some(1), 2);
-        apply_navigation(&mut lab, Some(1), 2);
+        apply_navigation(&mut lab, &mut progress, "demo", Some(1), 2);
+        apply_navigation(&mut lab, &mut progress, "demo", Some(1), 2);
         assert_eq!(lab.step, 1);
+        assert!(progress.is_finished("demo"));
     }
 }

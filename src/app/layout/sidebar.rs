@@ -101,14 +101,16 @@ pub fn show(ui: &mut egui::Ui, app: &mut AppContext, entries: impl Iterator<Item
                                     }
                                     let route = Route::Session(entry.meta.id);
                                     let seleccionado = app.ui.ruta_actual == route;
-                                    if nav_item_sidebar(
+                                    let item = nav_item_sidebar(
                                         ui,
                                         Some(entry.number),
                                         entry.meta.label,
                                         seleccionado,
-                                    )
-                                    .clicked()
-                                    {
+                                    );
+                                    if app.progress.is_finished(entry.meta.id.0) {
+                                        paint_finished_mark(ui, item.rect);
+                                    }
+                                    if item.clicked() {
                                         app.ui.ruta_actual = route;
                                         app.ui.anim_trigger = ui.input(|i| i.time);
                                     }
@@ -260,6 +262,18 @@ fn paint_divider(ui: &egui::Ui, sidebar_rect: egui::Rect) {
     );
 }
 
+/// Marca verde al final de la fila de una sesión con todos los retos superados.
+fn paint_finished_mark(ui: &egui::Ui, row: egui::Rect) {
+    let center = egui::pos2(row.right() - 16.0, row.center().y);
+    ui.painter().circle_filled(center, 7.0, Colors::success());
+    let stroke = egui::Stroke::new(1.8, Colors::bg_app());
+    let a = center + egui::vec2(-3.0, 0.3);
+    let b = center + egui::vec2(-1.0, 2.4);
+    let c = center + egui::vec2(3.0, -2.2);
+    ui.painter().line_segment([a, b], stroke);
+    ui.painter().line_segment([b, c], stroke);
+}
+
 const RAIL_WIDTH: f32 = 56.0;
 
 /// Versión plegada de la barra para el Code Lab: un botón por sesión, con su
@@ -304,7 +318,8 @@ fn rail(ui: &mut egui::Ui, app: &mut AppContext, entries: impl Iterator<Item = C
                             for entry in entries {
                                 let route = Route::Session(entry.meta.id);
                                 let selected = app.ui.ruta_actual == route;
-                                if rail_number(ui, entry, selected).clicked() {
+                                let finished = app.progress.is_finished(entry.meta.id.0);
+                                if rail_number(ui, entry, selected, finished).clicked() {
                                     app.ui.ruta_actual = route;
                                     app.ui.anim_trigger = ui.input(|i| i.time);
                                 }
@@ -323,7 +338,12 @@ fn rail(ui: &mut egui::Ui, app: &mut AppContext, entries: impl Iterator<Item = C
 }
 
 /// Botón con el número de la sesión; el nombre sale al pasar el ratón.
-fn rail_number(ui: &mut egui::Ui, entry: CourseEntry, selected: bool) -> egui::Response {
+fn rail_number(
+    ui: &mut egui::Ui,
+    entry: CourseEntry,
+    selected: bool,
+    finished: bool,
+) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(egui::vec2(38.0, 32.0), egui::Sense::click());
     if ui.is_rect_visible(rect) {
         let fill = if selected {
@@ -339,6 +359,8 @@ fn rail_number(ui: &mut egui::Ui, entry: CourseEntry, selected: bool) -> egui::R
         }
         let color = if selected {
             Colors::accent()
+        } else if finished {
+            Colors::success()
         } else {
             Colors::text_dim()
         };

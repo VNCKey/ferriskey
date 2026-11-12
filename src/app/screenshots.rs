@@ -216,6 +216,10 @@ fn capturas_code_lab() {
         capturar_con(nombre, normal, sesion(id), Some(tab), &|app| {
             app.ctx.ui.mostrar_explorer_drawer = true;
             app.ctx.ui.mostrar_console_drawer = true;
+            // Dos retos hechos en Lifetimes y una sesión terminada para ver las marcas.
+            app.ctx.progress.mark_done("lifetimes", 0, 6);
+            app.ctx.progress.mark_done("lifetimes", 1, 6);
+            app.ctx.progress.mark_done("generics", 0, 1);
         });
     }
     capturar_con(

@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::core::error::{AppError, AppResult};
 use crate::core::preferences::ThemeMode;
+use crate::core::progress::Progress;
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct SessionSnapshot {
@@ -12,6 +13,9 @@ pub struct SessionSnapshot {
     /// Ausente en sesiones guardadas antes de existir el modo claro.
     #[serde(default)]
     pub theme: ThemeMode,
+    /// Ausente en sesiones guardadas antes de existir el progreso.
+    #[serde(default)]
+    pub progress: Progress,
 }
 
 const SESSION_FILE: &str = "session.json";
@@ -58,4 +62,17 @@ pub fn save_session(snapshot: &SessionSnapshot) -> AppResult<()> {
         .map_err(|error| AppError::Serialization(error.to_string()))?;
     std::fs::write(path, content).map_err(|source| AppError::io("guardar la sesión", source))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SessionSnapshot;
+
+    #[test]
+    fn a_session_saved_before_progress_existed_still_loads() {
+        let old = r#"{"selected_project":"hola","selected_file":"src/main.rs","theme":"Papel"}"#;
+        let snapshot: SessionSnapshot = serde_json::from_str(old).expect("sesión antigua");
+        assert_eq!(snapshot.selected_project.as_deref(), Some("hola"));
+        assert!(!snapshot.progress.is_done("lifetimes", 0));
+    }
 }

@@ -12,8 +12,6 @@ pub mod shell;
 mod side_panel;
 mod steps;
 
-use std::collections::BTreeSet;
-
 use eframe::egui;
 
 use crate::app::AppContext;
@@ -40,8 +38,6 @@ pub(crate) struct StepInfo {
 #[derive(Debug, Default)]
 pub struct CodeLab {
     pub(crate) step: usize,
-    /// Retos ya superados (por ahora solo durante la sesión de uso).
-    pub(crate) done: BTreeSet<usize>,
     pub(crate) tab: SideTab,
     /// Pistas del reto actual que el estudiante ya ha pedido.
     pub(crate) hints_shown: usize,
