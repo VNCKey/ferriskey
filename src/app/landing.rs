@@ -31,6 +31,9 @@ pub enum Accion {
     AbrirCodeLab(SessionId),
 }
 
+/// Clave donde la portada deja las sesiones terminadas para sus piezas.
+const TERMINADAS_ID: &str = "portada_sesiones_terminadas";
+
 pub fn mostrar_landing_page(
     ui: &mut egui::Ui,
     app: &mut AppContext,
@@ -38,6 +41,14 @@ pub fn mostrar_landing_page(
 ) -> Option<Accion> {
     let area = ui.max_rect();
     pintar_fondo(ui, area);
+
+    // Las sesiones con todos los retos superados, para marcarlas más abajo.
+    let terminadas: Vec<&'static str> = curso
+        .iter()
+        .filter(|entry| app.progress.is_finished(entry.meta.id.0))
+        .map(|entry| entry.meta.id.0)
+        .collect();
+    ui.data_mut(|datos| datos.insert_temp(egui::Id::new(TERMINADAS_ID), terminadas));
 
     let mut accion = None;
     egui::ScrollArea::vertical()
@@ -222,9 +233,17 @@ fn hero(ui: &mut egui::Ui, curso: &[CourseEntry]) -> Option<Accion> {
             vistos
         })
         .len();
+    let terminadas = ui
+        .data(|datos| datos.get_temp::<Vec<&'static str>>(egui::Id::new(TERMINADAS_ID)))
+        .map_or(0, |sesiones| sesiones.len());
+    let progreso = if terminadas > 0 {
+        format!("  ·  {terminadas} completadas")
+    } else {
+        String::new()
+    };
     ui.label(
         egui::RichText::new(format!(
-            "{} sesiones  ·  {niveles} niveles  ·  Teoría, Code Lab y evaluación",
+            "{} sesiones  ·  {niveles} niveles  ·  Teoría, Code Lab y evaluación{progreso}",
             curso.len()
         ))
         .size(TextSize::SMALL)
@@ -451,9 +470,16 @@ fn chip_sesion(ui: &mut egui::Ui, entry: &CourseEntry) -> egui::Response {
     const PADDING: egui::Vec2 = vec2(9.0, 5.0);
 
     let mut job = egui::text::LayoutJob::default();
+    let terminada = ui
+        .data(|datos| datos.get_temp::<Vec<&'static str>>(egui::Id::new(TERMINADAS_ID)))
+        .is_some_and(|sesiones| sesiones.contains(&entry.meta.id.0));
     let numero = egui::TextFormat {
         font_id: egui::FontId::new(TextSize::SMALL, crate::ui::fonts::medium()),
-        color: Colors::text_dim(),
+        color: if terminada {
+            Colors::success()
+        } else {
+            Colors::text_dim()
+        },
         ..Default::default()
     };
     let nombre = egui::TextFormat {

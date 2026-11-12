@@ -77,9 +77,9 @@ pub fn show(ui: &mut egui::Ui, app: &mut AppContext, entries: impl Iterator<Item
                     );
                 });
 
-                ui.add_space(20.0);
+                ui.add_space(10.0);
                 ui.separator();
-                ui.add_space(15.0);
+                ui.add_space(6.0);
 
                 let utility_area_height = 68.0;
                 let sessions_area_height = (ui.available_height() - utility_area_height).max(0.0);
@@ -93,6 +93,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut AppContext, entries: impl Iterator<Item
                             )
                             .auto_shrink([false, false])
                             .show(ui, |ui| {
+                                ui.spacing_mut().item_spacing.y = 1.0;
                                 let mut etapa = None;
                                 for entry in entries {
                                     if etapa != Some(entry.level) {
@@ -114,9 +115,8 @@ pub fn show(ui: &mut egui::Ui, app: &mut AppContext, entries: impl Iterator<Item
                                         app.ui.ruta_actual = route;
                                         app.ui.anim_trigger = ui.input(|i| i.time);
                                     }
-                                    ui.add_space(2.0);
                                 }
-                                ui.add_space(12.0);
+                                ui.add_space(8.0);
 
                                 // Ruta futura: mantiene separados los contenidos que todavía
                                 // no forman parte del curso principal.
@@ -147,89 +147,15 @@ pub fn show(ui: &mut egui::Ui, app: &mut AppContext, entries: impl Iterator<Item
                     egui::Stroke::new(1.0, Colors::border()),
                 );
 
-                // Tamaño compacto: egui lo adapta a la escala de pantalla.
-                let button_size = egui::vec2(34.0, 30.0);
-                let button_gap = 8.0;
-                let buttons_width = button_size.x * 3.0 + button_gap * 2.0;
+                // Botones de Utilidades: información, terminal y configuración.
                 let buttons_rect = egui::Rect::from_center_size(
-                    egui::pos2(utility_rect.center().x, utility_rect.top() + 45.0),
-                    egui::vec2(buttons_width, button_size.y),
+                    egui::pos2(utility_rect.center().x, utility_rect.top() + 40.0),
+                    egui::vec2(3.0 * 38.0 + 2.0 * 8.0, 32.0),
                 );
                 let mut buttons_ui = ui.new_child(egui::UiBuilder::new().max_rect(buttons_rect));
-
-                // Botones de Utilidades: Salida/Logs, Terminal y Configuración.
                 buttons_ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 0.0;
-                    let is_cargo_open = app.ui.show_cargo_output_modal.load(Ordering::Relaxed);
-                    let cargo_text_color = if is_cargo_open {
-                        Colors::accent()
-                    } else {
-                        Colors::text_muted()
-                    };
-
-                    if ui
-                        .add_sized(
-                            button_size,
-                            egui::Button::new(
-                                egui::RichText::new("ℹ️")
-                                    .size(TextSize::HEADING)
-                                    .color(cargo_text_color),
-                            ),
-                        )
-                        .on_hover_text("Información / Salida de compilación y macros")
-                        .clicked()
-                    {
-                        app.ui
-                            .show_cargo_output_modal
-                            .store(!is_cargo_open, Ordering::Relaxed);
-                    }
-
-                    ui.add_space(button_gap);
-
-                    let term_text_color = if app.ui.show_terminal_modal {
-                        Colors::accent()
-                    } else {
-                        Colors::text_muted()
-                    };
-
-                    if ui
-                        .add_sized(
-                            button_size,
-                            egui::Button::new(
-                                egui::RichText::new("💻")
-                                    .size(TextSize::HEADING)
-                                    .color(term_text_color),
-                            ),
-                        )
-                        .on_hover_text("Terminal del sistema interactiva")
-                        .clicked()
-                    {
-                        let abrir_terminal = !app.ui.show_terminal_modal;
-                        app.ui.show_terminal_modal = abrir_terminal;
-                    }
-
-                    ui.add_space(button_gap);
-
-                    let config_icon_color = if app.ui.show_settings_modal {
-                        Colors::accent()
-                    } else {
-                        Colors::text_muted()
-                    };
-
-                    let config_img = egui::Image::from_bytes(
-                        "bytes://config.svg",
-                        crate::assets::diagrams::CONFIG,
-                    )
-                    .fit_to_exact_size(egui::vec2(20.0, 20.0))
-                    .tint(config_icon_color);
-
-                    if ui
-                        .add_sized(button_size, egui::Button::image(config_img))
-                        .on_hover_text("Configuración y Atajos de Teclado")
-                        .clicked()
-                    {
-                        app.ui.show_settings_modal = !app.ui.show_settings_modal;
-                    }
+                    ui.spacing_mut().item_spacing.x = 8.0;
+                    utilities(ui, app);
                 });
             });
         });
@@ -328,6 +254,7 @@ fn rail(ui: &mut egui::Ui, app: &mut AppContext, entries: impl Iterator<Item = C
                 });
 
                 ui.add_space(8.0);
+                ui.spacing_mut().item_spacing.y = 4.0;
                 utilities(ui, app);
             });
         });
@@ -377,10 +304,9 @@ fn rail_number(
         .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
-/// Botones de la zona inferior del riel: información, terminal y ajustes.
+/// Botones de la zona inferior: información, terminal y ajustes. Se colocan en
+/// la dirección del `ui` que los contiene (columna en el riel, fila en la barra).
 fn utilities(ui: &mut egui::Ui, app: &mut AppContext) {
-    ui.spacing_mut().item_spacing.y = 4.0;
-
     let cargo_open = app.ui.show_cargo_output_modal.load(Ordering::Relaxed);
     if rail_icon(
         ui,
