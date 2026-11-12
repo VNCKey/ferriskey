@@ -87,7 +87,7 @@ impl CodeLab {
                 match challenge.kind {
                     ChallengeKind::Quiz => quiz(ui, app, accent),
                     ChallengeKind::Practice | ChallengeKind::Guided(_) => {
-                        show_challenge(ui, app, step + 1, total, challenge);
+                        show_challenge(ui, app, key, step + 1, total, challenge);
                     }
                 }
             },

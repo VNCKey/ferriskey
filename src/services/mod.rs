@@ -1,6 +1,7 @@
 //! Acceso a disco, procesos y red. Nada de este módulo depende de egui.
 
 pub mod binary_analysis;
+pub mod check;
 pub mod crates_api;
 pub mod persistence;
 pub mod platform;

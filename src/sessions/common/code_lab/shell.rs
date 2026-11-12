@@ -6,6 +6,7 @@ use eframe::egui;
 use super::side_panel::Navigation;
 use super::{CodeLab, StepInfo, editor, header, output, side_panel, steps};
 use crate::app::AppContext;
+use crate::app::state::Target;
 use crate::core::progress::Progress;
 use crate::services::runner::ejecutar_codigo_cargo_run;
 use crate::tools::project_explorer::selector::buscar_ruta_proyecto;
@@ -27,6 +28,12 @@ pub fn mostrar_code_lab_shell(
     };
 
     // Los paneles se reservan de fuera hacia dentro; el editor ocupa el resto.
+    app.recoger_comprobacion();
+    if app.check.running {
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(120));
+    }
+
     let actions = header::show(ui, app, key, current);
     // Con poco ancho no caben lista de retos, editor y enunciado a la vez: la
     // lista se oculta y se navega con Anterior/Siguiente.
@@ -41,6 +48,18 @@ pub fn mostrar_code_lab_shell(
 
     if actions.run {
         launch_run(ui, app);
+    }
+    if actions.check {
+        app.lanzar_comprobacion(ui.ctx(), None);
+    }
+    if actions.verify {
+        let target = Target {
+            session: key,
+            step: lab.step,
+            total: steps.len(),
+            expects: current.support.expects,
+        };
+        app.lanzar_comprobacion(ui.ctx(), Some(target));
     }
     if actions.theory {
         app.ui.volver_a_teoria = true;

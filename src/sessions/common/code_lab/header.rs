@@ -5,9 +5,7 @@ use eframe::egui;
 
 use super::StepInfo;
 use crate::app::AppContext;
-use crate::tools::project_explorer::selector::{
-    buscar_ruta_proyecto, mostrar_selector_proyectos_estandar_con_archivo_activo,
-};
+use crate::tools::project_explorer::selector::mostrar_selector_proyectos_estandar_con_archivo_activo;
 use crate::ui::{Colors, TextSize, Typography, btn_primary, btn_secondary};
 
 const HEIGHT: f32 = 56.0;
@@ -16,6 +14,10 @@ const HEIGHT: f32 = 56.0;
 #[derive(Default)]
 pub struct Actions {
     pub run: bool,
+    /// Buscar errores sin ejecutar.
+    pub check: bool,
+    /// Comprobar si el reto está superado.
+    pub verify: bool,
     /// Volver a la teoría de la sesión.
     pub theory: bool,
 }
@@ -27,6 +29,7 @@ pub fn show(
     step: &StepInfo,
 ) -> Actions {
     let mut actions = Actions::default();
+    let compact = ui.available_width() < 960.0;
 
     egui::Panel::top(egui::Id::new((key, "lab_header")))
         .exact_size(HEIGHT)
@@ -43,7 +46,7 @@ pub fn show(
 
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.spacing_mut().item_spacing.x = 8.0;
-                    right(ui, app, step, &mut actions);
+                    right(ui, app, step, &mut actions, compact);
                 });
             });
         });
@@ -87,8 +90,15 @@ fn left(ui: &mut egui::Ui, app: &mut AppContext, key: &'static str, actions: &mu
     }
 }
 
-/// Se añade de derecha a izquierda: el primer botón queda en el borde.
-fn right(ui: &mut egui::Ui, app: &mut AppContext, step: &StepInfo, actions: &mut Actions) {
+/// Se añade de derecha a izquierda: el primer botón queda en el borde. Con poco
+/// ancho se omiten los botones que tienen atajo de teclado.
+fn right(
+    ui: &mut egui::Ui,
+    app: &mut AppContext,
+    step: &StepInfo,
+    actions: &mut Actions,
+    compact: bool,
+) {
     let panel_open = app.ui.mostrar_explorer_drawer;
     if btn_secondary(ui, "Enunciado")
         .on_hover_text(if panel_open {
@@ -101,40 +111,53 @@ fn right(ui: &mut egui::Ui, app: &mut AppContext, step: &StepInfo, actions: &mut
         app.ui.mostrar_explorer_drawer = !panel_open;
     }
 
-    let can_run = cargo_project_available(app);
-    let run = ui
-        .add_enabled_ui(can_run, |ui| btn_primary(ui, "Ejecutar"))
-        .inner
-        .on_hover_text("Ejecutar con cargo run (Ctrl+Enter)")
-        .on_disabled_hover_text("Selecciona un proyecto Cargo para ejecutar");
-    actions.run |= run.clicked();
-
-    let console_open = app.ui.mostrar_console_drawer;
-    if btn_secondary(ui, "Salida").clicked() {
-        app.ui.mostrar_console_drawer = !console_open;
+    let checkable = step.support.is_checkable();
+    let busy = app.check.running;
+    if checkable {
+        let verify = ui
+            .add_enabled_ui(!busy, |ui| btn_primary(ui, "Comprobar"))
+            .inner
+            .on_hover_text("Compila tu código y comprueba si el reto está superado");
+        actions.verify |= verify.clicked();
     }
 
-    let can_save = app.project.selected_project.is_some();
-    let save = ui
-        .add_enabled_ui(can_save, |ui| btn_secondary(ui, "Guardar"))
+    let run_hint = "Ejecutar con cargo run (Ctrl+Enter)";
+    let run = ui
+        .add_enabled_ui(!busy, |ui| {
+            if checkable {
+                btn_secondary(ui, "Ejecutar")
+            } else {
+                btn_primary(ui, "Ejecutar")
+            }
+        })
         .inner
-        .on_hover_text("Guardar el archivo activo (Ctrl+S)");
-    if save.clicked() {
-        app.guardar_proyecto_activo();
+        .on_hover_text(run_hint);
+    actions.run |= run.clicked();
+
+    if !compact {
+        let check = ui
+            .add_enabled_ui(!busy, |ui| btn_secondary(ui, "cargo check"))
+            .inner
+            .on_hover_text("Busca errores y avisos sin ejecutar el programa");
+        actions.check |= check.clicked();
+
+        let console_open = app.ui.mostrar_console_drawer;
+        if btn_secondary(ui, "Salida").clicked() {
+            app.ui.mostrar_console_drawer = !console_open;
+        }
+
+        let can_save = app.project.selected_project.is_some();
+        let save = ui
+            .add_enabled_ui(can_save, |ui| btn_secondary(ui, "Guardar"))
+            .inner
+            .on_hover_text("Guardar el archivo activo (Ctrl+S)");
+        if save.clicked() {
+            app.guardar_proyecto_activo();
+        }
     }
 
     if !step.support.starter_code.is_empty() && btn_secondary(ui, "Reiniciar").clicked() {
         let (code, _) = app.obtener_editor_activo_mut();
         *code = step.support.starter_code.to_owned();
     }
-}
-
-fn cargo_project_available(app: &AppContext) -> bool {
-    app.project
-        .selected_project
-        .as_deref()
-        .is_some_and(|project| {
-            let dir = buscar_ruta_proyecto(&app.terminal.term_cwd, project);
-            dir.is_dir() && dir.join("Cargo.toml").is_file()
-        })
 }

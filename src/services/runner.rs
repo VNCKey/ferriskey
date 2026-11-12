@@ -24,10 +24,13 @@ impl Drop for TemporaryRun {
     }
 }
 
-pub(crate) fn ejecutar_codigo_cargo_run(
+/// Prepara un proyecto Cargo con `codigo` y ejecuta `f` dentro de él. Usa el
+/// proyecto indicado si existe; si no, crea uno temporal que se borra al terminar.
+pub(crate) fn en_proyecto<T>(
     codigo: &str,
     project_dir: Option<&std::path::Path>,
-) -> String {
+    f: impl FnOnce(&std::path::Path) -> T,
+) -> Result<T, String> {
     if let Some(dir) = project_dir
         && dir.exists()
     {
@@ -44,53 +47,38 @@ pub(crate) fn ejecutar_codigo_cargo_run(
         if let Some(parent) = target_file.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
-        if let Err(e) = std::fs::write(&target_file, codigo) {
-            return format!("Error guardando cambios en disco: {e}");
-        }
-
-        let output = match Command::new("cargo").arg("run").current_dir(dir).output() {
-            Ok(out) => out,
-            Err(e) => return format!("Error ejecutando 'cargo run': {e}"),
-        };
-
-        return format_cargo_process_output(
-            &output.stdout,
-            &output.stderr,
-            output.status.success(),
-        );
+        std::fs::write(&target_file, codigo)
+            .map_err(|e| format!("Error guardando cambios en disco: {e}"))?;
+        return Ok(f(dir));
     }
 
-    // Fallback: Si no hay directorio físico válido seleccionado, crear plantilla Cargo temp y
-    // ejecutar `cargo run`
-    let run = match TemporaryRun::create() {
-        Ok(r) => r,
-        Err(e) => return format!("Error creando directorio temporal: {e}"),
-    };
-
-    let init_res = Command::new("cargo")
+    // Sin proyecto físico válido: plantilla Cargo temporal.
+    let run =
+        TemporaryRun::create().map_err(|e| format!("Error creando directorio temporal: {e}"))?;
+    Command::new("cargo")
         .args(["init", "--bin", "--quiet"])
         .current_dir(&run.directory)
-        .output();
-
-    if let Err(e) = init_res {
-        return format!("Error inicializando proyecto cargo temporal: {e}");
-    }
-
-    let main_path = run.directory.join("src/main.rs");
-    if let Err(e) = std::fs::write(&main_path, codigo) {
-        return format!("Error escribiendo código fuente: {e}");
-    }
-
-    let output = match Command::new("cargo")
-        .arg("run")
-        .current_dir(&run.directory)
         .output()
-    {
-        Ok(out) => out,
-        Err(e) => return format!("Error ejecutando 'cargo run': {e}"),
-    };
+        .map_err(|e| format!("Error inicializando proyecto cargo temporal: {e}"))?;
+    std::fs::write(run.directory.join("src/main.rs"), codigo)
+        .map_err(|e| format!("Error escribiendo código fuente: {e}"))?;
+    Ok(f(&run.directory))
+}
 
-    format_cargo_process_output(&output.stdout, &output.stderr, output.status.success())
+pub(crate) fn ejecutar_codigo_cargo_run(
+    codigo: &str,
+    project_dir: Option<&std::path::Path>,
+) -> String {
+    let result = en_proyecto(codigo, project_dir, |dir| {
+        Command::new("cargo").arg("run").current_dir(dir).output()
+    });
+    match result {
+        Err(message) => message,
+        Ok(Err(e)) => format!("Error ejecutando 'cargo run': {e}"),
+        Ok(Ok(output)) => {
+            format_cargo_process_output(&output.stdout, &output.stderr, output.status.success())
+        }
+    }
 }
 
 fn format_cargo_process_output(stdout: &[u8], stderr: &[u8], success: bool) -> String {

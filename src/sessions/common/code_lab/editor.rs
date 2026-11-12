@@ -6,6 +6,7 @@ use std::path::Path;
 use eframe::egui;
 
 use crate::app::AppContext;
+use crate::core::diagnostic::{Diagnostic, Severity};
 use crate::core::preferences::EditorOptions;
 use crate::ui::code_editor::{EDITOR_FONT_SIZE, editor_layouter};
 use crate::ui::{Colors, TextSize};
@@ -43,6 +44,11 @@ pub fn show(ui: &mut egui::Ui, app: &mut AppContext, key: &'static str) {
     let cursor: Cursor = ui
         .data(|data| data.get_temp(cursor_id))
         .unwrap_or(Cursor::START);
+
+    let diagnostics: Vec<Diagnostic> = app
+        .check
+        .fresh_diagnostics(app.obtener_codigo_activo())
+        .to_vec();
 
     let (code, _) = app.obtener_editor_activo_mut();
     status_bar(ui, &file, code, cursor);
@@ -92,8 +98,13 @@ pub fn show(ui: &mut egui::Ui, app: &mut AppContext, key: &'static str) {
                     &output,
                     code,
                     cursor.unwrap_or(Cursor::START),
-                    options,
-                    (bounds, line_highlight),
+                    &Overlay {
+                        options,
+                        bounds,
+                        line_highlight,
+                        diagnostics: &diagnostics,
+                        key,
+                    },
                 );
                 cursor
             })
@@ -168,18 +179,49 @@ fn gutter_width(ui: &egui::Ui, lines: usize) -> f32 {
     16.0 + digits as f32 * one + 18.0
 }
 
-/// Pinta lo que va alrededor del texto: números de línea, línea actual y
-/// guías de sangría. Todo se alinea con las filas que calculó el `TextEdit`.
+/// Lo que `decorate` necesita además del texto.
+struct Overlay<'a> {
+    options: EditorOptions,
+    /// Zona del editor, para no pintar fuera de ella.
+    bounds: egui::Rect,
+    line_highlight: egui::layers::ShapeIdx,
+    diagnostics: &'a [Diagnostic],
+    key: &'static str,
+}
+
+impl Overlay<'_> {
+    /// El problema más grave de la línea `line` (desde 0).
+    fn worst_on(&self, line: usize) -> Option<&Diagnostic> {
+        self.diagnostics
+            .iter()
+            .filter(|d| d.line == line + 1)
+            .min_by_key(|d| match d.severity {
+                Severity::Error => 0,
+                Severity::Warning => 1,
+            })
+    }
+}
+
+fn severity_color(severity: Severity) -> egui::Color32 {
+    match severity {
+        Severity::Error => Colors::danger(),
+        Severity::Warning => Colors::warning(),
+    }
+}
+
+/// Pinta lo que va alrededor del texto: números de línea, marcas de problemas,
+/// línea actual, guías de sangría y, sobre el texto, los problemas del
+/// compilador. Todo se alinea con las filas que calculó el `TextEdit`.
 fn decorate(
     ui: &egui::Ui,
     output: &egui::text_edit::TextEditOutput,
     code: &str,
     cursor: Cursor,
-    options: EditorOptions,
-    (bounds, line_highlight): (egui::Rect, egui::layers::ShapeIdx),
+    overlay: &Overlay,
 ) {
     let painter = ui.painter();
     let origin = output.galley_pos;
+    let options = overlay.options;
     let space_width = painter
         .layout_no_wrap(
             " ".to_owned(),
@@ -194,10 +236,13 @@ fn decorate(
     let mut line = 0usize; // índice de la línea lógica (desde 0)
     let mut starts_line = true;
     let mut current_rows: Option<(f32, f32)> = None;
+    // Extremo derecho, arriba y abajo de la última fila de cada línea.
+    let mut line_ends: Vec<(f32, f32, f32)> = Vec::new();
 
     for placed in &output.galley.rows {
         let top = origin.y + placed.pos.y;
         let bottom = top + placed.row.size.y;
+        let right = origin.x + placed.pos.x + placed.row.size.x;
 
         if line + 1 == cursor.line {
             current_rows = Some(match current_rows {
@@ -205,20 +250,32 @@ fn decorate(
                 None => (top, bottom),
             });
         }
+        if line_ends.len() <= line {
+            line_ends.resize(line + 1, (0.0, 0.0, 0.0));
+        }
+        line_ends[line] = (right, top, bottom);
 
         if starts_line {
-            let color = if line + 1 == cursor.line {
-                Colors::text()
-            } else {
-                Colors::text_dim()
-            };
-            painter.text(
-                egui::pos2(origin.x - 14.0, (top + bottom) / 2.0),
-                egui::Align2::RIGHT_CENTER,
-                line + 1,
-                number_font.clone(),
-                color,
-            );
+            let y = (top + bottom) / 2.0;
+            match overlay.worst_on(line) {
+                Some(problem) => {
+                    paint_mark(painter, egui::pos2(origin.x - 22.0, y), problem.severity)
+                }
+                None => {
+                    let color = if line + 1 == cursor.line {
+                        Colors::text()
+                    } else {
+                        Colors::text_dim()
+                    };
+                    painter.text(
+                        egui::pos2(origin.x - 14.0, y),
+                        egui::Align2::RIGHT_CENTER,
+                        line + 1,
+                        number_font.clone(),
+                        color,
+                    );
+                }
+            }
         }
 
         if options.indent_guides {
@@ -242,12 +299,159 @@ fn decorate(
     if options.current_line
         && let Some((top, bottom)) = current_rows
     {
-        let rect = egui::Rect::from_x_y_ranges(bounds.x_range(), top..=bottom).intersect(bounds);
+        let rect = egui::Rect::from_x_y_ranges(overlay.bounds.x_range(), top..=bottom)
+            .intersect(overlay.bounds);
         painter.set(
-            line_highlight,
+            overlay.line_highlight,
             egui::Shape::rect_filled(rect, egui::CornerRadius::ZERO, Colors::nav_hover()),
         );
     }
+
+    paint_problems(ui, output, code, overlay, &line_ends);
+}
+
+/// Marca del margen: círculo para un error, triángulo para un aviso.
+fn paint_mark(painter: &egui::Painter, center: egui::Pos2, severity: Severity) {
+    let color = severity_color(severity);
+    match severity {
+        Severity::Error => {
+            painter.circle_filled(center, 4.5, color);
+        }
+        Severity::Warning => {
+            let points = vec![
+                center + egui::vec2(0.0, -5.0),
+                center + egui::vec2(-5.0, 4.0),
+                center + egui::vec2(5.0, 4.0),
+            ];
+            painter.add(egui::Shape::convex_polygon(
+                points,
+                color,
+                egui::Stroke::NONE,
+            ));
+        }
+    }
+}
+
+/// Subrayado ondulado, código sin usar atenuado, mensaje al final de la línea
+/// y tarjeta con la explicación al pasar el ratón.
+fn paint_problems(
+    ui: &egui::Ui,
+    output: &egui::text_edit::TextEditOutput,
+    code: &str,
+    overlay: &Overlay,
+    line_ends: &[(f32, f32, f32)],
+) {
+    if overlay.diagnostics.is_empty() {
+        return;
+    }
+    let painter = ui.painter();
+    let origin = output.galley_pos;
+    let starts = line_starts(code);
+
+    for (index, diagnostic) in overlay.diagnostics.iter().enumerate() {
+        let Some(&line_start) = starts.get(diagnostic.line.saturating_sub(1)) else {
+            continue;
+        };
+        let from = line_start + diagnostic.column.saturating_sub(1);
+        let to = line_start + diagnostic.end_column.saturating_sub(1);
+        let start = output
+            .galley
+            .pos_from_cursor(egui::text::CCursor::new(from));
+        let end = output.galley.pos_from_cursor(egui::text::CCursor::new(to));
+        let rect = egui::Rect::from_min_max(
+            origin + egui::vec2(start.min.x, start.min.y),
+            origin + egui::vec2(end.min.x.max(start.min.x + 6.0), start.max.y),
+        );
+        let color = severity_color(diagnostic.severity);
+
+        if diagnostic.unused {
+            painter.rect_filled(
+                rect,
+                egui::CornerRadius::ZERO,
+                Colors::with_alpha(Colors::code_bg(), 150),
+            );
+        }
+        paint_wavy(
+            painter,
+            rect.left(),
+            rect.right(),
+            rect.bottom() - 1.0,
+            color,
+        );
+
+        ui.interact(
+            rect.expand2(egui::vec2(0.0, 2.0)),
+            egui::Id::new((overlay.key, "lab_problem", index)),
+            egui::Sense::hover(),
+        )
+        .on_hover_ui(|ui| {
+            ui.set_max_width(340.0);
+            if let Some(code) = &diagnostic.code {
+                ui.label(
+                    egui::RichText::new(code)
+                        .font(egui::FontId::monospace(TextSize::CAPTION))
+                        .color(color),
+                );
+            }
+            ui.label(
+                egui::RichText::new(&diagnostic.message)
+                    .size(TextSize::SMALL)
+                    .color(Colors::text()),
+            );
+        });
+    }
+
+    // Un mensaje corto al final de cada línea con problemas.
+    for (line, &(right, top, bottom)) in line_ends.iter().enumerate() {
+        let Some(problem) = overlay.worst_on(line) else {
+            continue;
+        };
+        let color = severity_color(problem.severity);
+        let text = shorten(&problem.message, 64);
+        let galley =
+            painter.layout_no_wrap(text, egui::FontId::proportional(TextSize::SMALL), color);
+        let pos = egui::pos2(right + 22.0, (top + bottom) / 2.0 - galley.size().y / 2.0);
+        let pill = egui::Rect::from_min_size(pos, galley.size()).expand2(egui::vec2(8.0, 2.0));
+        painter.rect_filled(
+            pill,
+            egui::CornerRadius::same(4),
+            Colors::with_alpha(color, 28),
+        );
+        painter.galley(pos, galley, color);
+    }
+}
+
+fn paint_wavy(painter: &egui::Painter, from: f32, to: f32, y: f32, color: egui::Color32) {
+    let mut points = Vec::new();
+    let mut x = from;
+    let mut up = false;
+    while x < to {
+        points.push(egui::pos2(x, if up { y - 1.5 } else { y }));
+        x += 2.5;
+        up = !up;
+    }
+    points.push(egui::pos2(to, y));
+    painter.add(egui::Shape::line(points, egui::Stroke::new(1.2, color)));
+}
+
+/// Índice (en caracteres) donde empieza cada línea.
+fn line_starts(code: &str) -> Vec<usize> {
+    let mut starts = vec![0];
+    for (index, ch) in code.chars().enumerate() {
+        if ch == '\n' {
+            starts.push(index + 1);
+        }
+    }
+    starts
+}
+
+/// Acorta un mensaje largo con puntos suspensivos.
+fn shorten(message: &str, max_chars: usize) -> String {
+    if message.chars().count() <= max_chars {
+        return message.to_owned();
+    }
+    let cut: String = message.chars().take(max_chars.saturating_sub(1)).collect();
+    format!("{}…", cut.trim_end())
 }
 
 /// Niveles de sangría de cada línea. Una línea en blanco hereda el de la
@@ -332,7 +536,7 @@ fn scrollbar_style(ui: &mut egui::Ui) {
 
 #[cfg(test)]
 mod tests {
-    use super::{Cursor, cursor_position, enclosing_symbol, line_indents};
+    use super::{Cursor, cursor_position, enclosing_symbol, line_indents, line_starts, shorten};
 
     #[test]
     fn the_cursor_position_counts_lines_and_columns_from_one() {
@@ -361,5 +565,16 @@ mod tests {
     fn blank_lines_inherit_the_indent_of_the_previous_line() {
         let code = "fn f() {\n    a;\n\n    b;\n}";
         assert_eq!(line_indents(code), [0, 1, 1, 1, 0]);
+    }
+
+    #[test]
+    fn line_starts_are_char_indices() {
+        assert_eq!(line_starts("ab\ncd\n"), [0, 3, 6]);
+    }
+
+    #[test]
+    fn long_messages_are_shortened() {
+        assert_eq!(shorten("corto", 10), "corto");
+        assert_eq!(shorten("un mensaje demasiado largo", 10), "un mensaj…");
     }
 }

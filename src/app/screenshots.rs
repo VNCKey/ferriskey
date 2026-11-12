@@ -222,6 +222,15 @@ fn main() {
 }
 ";
 
+/// Código con un error de ownership y variables sin usar.
+const CODIGO_CON_ERRORES: &str = "fn main() {
+    let sin_usar = 1;
+    let texto = String::from(\"hola\");
+    let otro = texto;
+    println!(\"{}\", texto);
+}
+";
+
 /// Code Lab con panel de retos y terminal abiertos: `cargo test capturas_code_lab -- --ignored`.
 #[test]
 #[ignore = "genera imágenes en target/capturas"]
@@ -252,6 +261,32 @@ fn capturas_code_lab() {
         &|app| {
             app.ctx.ui.mostrar_explorer_drawer = true;
             app.ctx.ui.mostrar_console_drawer = true;
+        },
+    );
+}
+
+/// Avisos reales de `cargo check` sobre el editor: `cargo test capturas_problemas -- --ignored`.
+#[test]
+#[ignore = "genera imágenes en target/capturas y ejecuta cargo"]
+fn capturas_problemas() {
+    let normal = egui::vec2(1440.0, 900.0);
+    capturar_con(
+        "18_code_lab_problemas",
+        normal,
+        sesion(crate::sessions::lifetimes::ID),
+        Some(5),
+        &|app| {
+            app.ctx.ui.mostrar_explorer_drawer = true;
+            app.ctx.ui.mostrar_console_drawer = true;
+            app.ctx.ui.output_tab = super::state::OutputTab::Problems;
+            let report = crate::services::check::check_code(CODIGO_CON_ERRORES, None, false);
+            app.ctx
+                .buffers
+                .get_mut(sesion(crate::sessions::lifetimes::ID))
+                .code = CODIGO_CON_ERRORES.to_owned();
+            app.ctx.check.diagnostics = report.diagnostics;
+            app.ctx.check.checked_code = CODIGO_CON_ERRORES.to_owned();
+            app.ctx.check.compiled = Some(report.compiled);
         },
     );
 }

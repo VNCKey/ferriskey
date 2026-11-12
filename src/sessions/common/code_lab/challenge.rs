@@ -7,6 +7,7 @@ use syntect::highlighting::Theme;
 use syntect::parsing::SyntaxSet;
 
 use crate::app::AppContext;
+use crate::app::state::Verdict;
 use crate::ui::Colors;
 use crate::ui::text::codigo_resaltado_bloque;
 
@@ -46,17 +47,25 @@ pub struct Support {
     pub criteria: &'static [&'static str],
     /// Código con el que arranca el editor; vacío deja el archivo como está.
     pub starter_code: &'static str,
+    /// Texto que debe aparecer en la salida del programa para superar el reto.
+    pub expects: Option<&'static str>,
     /// Contenido propio de la sesión (por ejemplo, un analizador de binarios).
     pub extra: Option<ChallengeExtra>,
 }
 
 impl Support {
+    /// `true` si el reto se puede comprobar compilando su código.
+    pub fn is_checkable(&self) -> bool {
+        !self.criteria.is_empty() || self.expects.is_some()
+    }
+
     /// Sin ayudas.
     pub const NONE: Self = Self {
         hints: &[],
         solution: None,
         criteria: &[],
         starter_code: "",
+        expects: None,
         extra: None,
     };
 }
@@ -88,6 +97,7 @@ pub struct GuideStep {
 pub fn show_challenge(
     ui: &mut egui::Ui,
     app: &mut AppContext,
+    key: &str,
     number: usize,
     total: usize,
     challenge: &Challenge,
@@ -152,7 +162,8 @@ pub fn show_challenge(
         ui.add_space(14.0);
     }
 
-    practice_box(ui, challenge, &syntax_set, &theme);
+    let verdict = app.check.verdict_for(key, number - 1).cloned();
+    practice_box(ui, challenge, verdict.as_ref(), &syntax_set, &theme);
 
     if !challenge.example.is_empty() {
         ui.add_space(12.0);
@@ -164,9 +175,17 @@ pub fn show_challenge(
     }
 }
 
-/// Recuadro "Tu práctica" con la tarea y los criterios para superar el reto.
-fn practice_box(ui: &mut egui::Ui, challenge: &Challenge, syntax_set: &SyntaxSet, theme: &Theme) {
+/// Recuadro "Tu práctica" con la tarea, los criterios y, si ya se comprobó,
+/// el resultado.
+fn practice_box(
+    ui: &mut egui::Ui,
+    challenge: &Challenge,
+    verdict: Option<&Verdict>,
+    syntax_set: &SyntaxSet,
+    theme: &Theme,
+) {
     let accent = Colors::accent();
+    let passed = verdict.is_some_and(|verdict| verdict.passed);
     egui::Frame::new()
         .fill(Colors::with_alpha(accent, 20))
         .stroke(egui::Stroke::new(1.0, Colors::with_alpha(accent, 90)))
@@ -186,23 +205,52 @@ fn practice_box(ui: &mut egui::Ui, challenge: &Challenge, syntax_set: &SyntaxSet
             if !challenge.support.criteria.is_empty() {
                 ui.add_space(10.0);
                 for criterion in challenge.support.criteria {
-                    criterion_row(ui, criterion);
+                    criterion_row(ui, criterion, passed);
                 }
+            }
+            if let Some(verdict) = verdict {
+                ui.add_space(10.0);
+                let color = if verdict.passed {
+                    Colors::success()
+                } else {
+                    Colors::danger()
+                };
+                ui.label(
+                    egui::RichText::new(&verdict.message)
+                        .size(TextSize::SMALL)
+                        .emphasis()
+                        .color(color),
+                );
             }
         });
 }
 
-/// Una casilla vacía con el criterio al lado.
-fn criterion_row(ui: &mut egui::Ui, text: &str) {
+/// Una casilla con el criterio al lado; marcada cuando el reto está superado.
+fn criterion_row(ui: &mut egui::Ui, text: &str, done: bool) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         let (rect, _) = ui.allocate_exact_size(egui::vec2(16.0, 16.0), egui::Sense::hover());
-        ui.painter().rect_stroke(
-            rect,
-            egui::CornerRadius::same(4),
-            egui::Stroke::new(2.0, Colors::border_strong()),
-            egui::StrokeKind::Inside,
-        );
+        if done {
+            ui.painter()
+                .rect_filled(rect, egui::CornerRadius::same(4), Colors::success());
+            let stroke = egui::Stroke::new(2.0, Colors::bg_app());
+            let c = rect.center();
+            ui.painter().line_segment(
+                [c + egui::vec2(-3.5, 0.0), c + egui::vec2(-1.0, 2.8)],
+                stroke,
+            );
+            ui.painter().line_segment(
+                [c + egui::vec2(-1.0, 2.8), c + egui::vec2(3.5, -2.8)],
+                stroke,
+            );
+        } else {
+            ui.painter().rect_stroke(
+                rect,
+                egui::CornerRadius::same(4),
+                egui::Stroke::new(2.0, Colors::border_strong()),
+                egui::StrokeKind::Inside,
+            );
+        }
         ui.label(
             egui::RichText::new(text)
                 .size(TextSize::SMALL)

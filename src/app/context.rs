@@ -1,6 +1,8 @@
 //! Estado que comparten el shell, las sesiones y las herramientas.
 
-use crate::app::state::{EditorState, ProjectState, ScratchBuffers, TerminalState, UiState};
+use crate::app::state::{
+    CheckState, EditorState, ProjectState, ScratchBuffers, Target, TerminalState, UiState,
+};
 use crate::core::progress::Progress;
 use crate::services::persistence::{SessionSnapshot, load_session, save_session};
 use crate::services::projects::ProjectService;
@@ -19,6 +21,8 @@ pub struct AppContext {
     pub buffers: ScratchBuffers,
     /// Retos superados; se guarda junto con la sesión.
     pub progress: Progress,
+    /// Última comprobación con `cargo check`.
+    pub check: CheckState,
 }
 
 impl AppContext {
@@ -30,6 +34,7 @@ impl AppContext {
             terminal: TerminalState::default(),
             buffers: ScratchBuffers::new(metas),
             progress: Progress::default(),
+            check: CheckState::default(),
         }
     }
 
@@ -184,6 +189,62 @@ impl AppContext {
             progress: self.progress.clone(),
         }) {
             tracing::warn!(%error, "No se pudo guardar la sesión");
+        }
+    }
+
+    /// Lanza `cargo check` en segundo plano. Con `target`, además decide si el
+    /// reto queda superado (y ejecuta el programa si el reto espera una salida).
+    pub fn lanzar_comprobacion(&mut self, ctx: &eframe::egui::Context, target: Option<Target>) {
+        if self.check.running {
+            return;
+        }
+        let code = self.obtener_codigo_activo().to_owned();
+        let project_dir = self.project.selected_project.as_deref().map(|project| {
+            crate::tools::project_explorer::selector::buscar_ruta_proyecto(
+                &self.terminal.term_cwd,
+                project,
+            )
+        });
+        let run_program = target.is_some_and(|target| target.expects.is_some());
+        let slot = self.check.start(code.clone(), target);
+        let ctx = ctx.clone();
+
+        let task = self
+            .terminal
+            .task_manager
+            .spawn("cargo-check-codelab", move || {
+                let report =
+                    crate::services::check::check_code(&code, project_dir.as_deref(), run_program);
+                if let Ok(mut slot) = slot.lock() {
+                    *slot = Some(report);
+                }
+                ctx.request_repaint();
+            });
+        if let Err(error) = task {
+            tracing::warn!(%error, "No se pudo lanzar cargo check");
+            self.check.abort();
+        }
+    }
+
+    /// Recoge el resultado de la comprobación si ya terminó. Un reto superado
+    /// queda guardado en el progreso.
+    pub fn recoger_comprobacion(&mut self) {
+        let Some(outcome) = self.check.collect() else {
+            return;
+        };
+        self.ui.mostrar_console_drawer = true;
+        self.ui.output_tab = if self.check.diagnostics.is_empty() {
+            crate::app::state::OutputTab::Output
+        } else {
+            crate::app::state::OutputTab::Problems
+        };
+        if let Some(verdict) = outcome
+            && verdict.passed
+            && self
+                .progress
+                .mark_done(verdict.session, verdict.step, verdict.total)
+        {
+            self.guardar_progreso();
         }
     }
 
