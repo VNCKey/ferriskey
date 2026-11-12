@@ -25,6 +25,9 @@ pub fn show(
     let mut open = app.ui.mostrar_explorer_drawer;
     let mut navigation = None;
     let mut close = false;
+    if std::mem::take(&mut app.ui.abrir_profesor) {
+        lab.tab = SideTab::Teacher;
+    }
     let step = lab.step;
     let support = steps
         .get(step)
@@ -41,9 +44,31 @@ pub fn show(
                 .inner_margin(egui::Margin::ZERO),
         )
         .show_collapsible(ui, &mut open, |ui| {
-            close = tabs(ui, lab, &support);
+            close = tabs(ui, app, lab, &support);
             navigation = footer(ui, key, steps, step);
 
+            if lab.tab == SideTab::Teacher {
+                egui::Frame::new()
+                    .inner_margin(egui::Margin::symmetric(16, 12))
+                    .show(ui, |ui| {
+                        let place = match (app.ui.sesion_actual, steps.get(step)) {
+                            (Some((n, label)), Some(info)) => {
+                                format!("Sesión {n} · {label} · reto: {}", info.title)
+                            }
+                            (Some((n, label)), None) => format!("Sesión {n} · {label}"),
+                            _ => String::new(),
+                        };
+                        crate::app::chat::mostrar(
+                            ui,
+                            app,
+                            &crate::app::chat::Lugar {
+                                descripcion: place,
+                                con_codigo: true,
+                            },
+                        );
+                    });
+                return;
+            }
             egui::ScrollArea::vertical()
                 .id_salt((key, "lab_side_scroll"))
                 .auto_shrink([false, false])
@@ -61,6 +86,7 @@ pub fn show(
                                 SideTab::Statement => content(ui, app, step),
                                 SideTab::Hints => hints(ui, app, lab, &support),
                                 SideTab::Solution => solution(ui, app, lab, &support),
+                                SideTab::Teacher => {}
                             }
                         });
                 });
@@ -71,7 +97,7 @@ pub fn show(
 }
 
 /// Barra de pestañas. Devuelve `true` si se pidió cerrar el panel.
-fn tabs(ui: &mut egui::Ui, lab: &mut CodeLab, support: &super::Support) -> bool {
+fn tabs(ui: &mut egui::Ui, app: &AppContext, lab: &mut CodeLab, support: &super::Support) -> bool {
     let mut close = false;
     egui::Frame::new()
         .inner_margin(egui::Margin::symmetric(12, 0))
@@ -92,6 +118,10 @@ fn tabs(ui: &mut egui::Ui, lab: &mut CodeLab, support: &super::Support) -> bool 
                     && tab(ui, "Solución", lab.tab == SideTab::Solution).clicked()
                 {
                     lab.tab = SideTab::Solution;
+                }
+
+                if app.ai.enabled && tab(ui, "Profesor", lab.tab == SideTab::Teacher).clicked() {
+                    lab.tab = SideTab::Teacher;
                 }
 
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

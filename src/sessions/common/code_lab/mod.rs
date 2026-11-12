@@ -25,6 +25,8 @@ pub enum SideTab {
     Statement,
     Hints,
     Solution,
+    /// Chat con el profesor IA.
+    Teacher,
 }
 
 /// Datos de un reto que necesita el shell, sin importar de dónde vengan.

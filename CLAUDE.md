@@ -23,6 +23,7 @@ Detalle completo en `docs/ARCHITECTURE.md`. Lo imprescindible:
 - Cada sesión implementa el trait `Session` y se registra en `SessionRegistry::new()` (ese orden es el del curso). No toques la barra lateral ni el router para añadir una sesión.
 - Una sesión recibe solo `&mut AppContext`; su estado propio vive en su struct. Una sesión no importa de otra.
 - Los retos del Code Lab son datos (`challenges.rs`), no código de UI. Pistas, solución, criterios y salida esperada van en `Challenge::support`; la teoría usa los componentes de `ui::reading`.
+- El profesor IA (`core/ai.rs`, `services/ai.rs`, `app/chat.rs`) se conecta por la CLI del estudiante (`claude`/`codex`), una clave API (Anthropic/OpenAI) u Ollama. La clave va en `services/secrets.rs` (archivo 0600), nunca en `session.json`.
 - Nada de red ni procesos en el hilo de la interfaz: `services::tasks::TaskManager` o un hilo con canal.
 
 ## Diseño

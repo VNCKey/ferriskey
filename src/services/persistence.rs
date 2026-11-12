@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::core::ai::AiSettings;
 use crate::core::error::{AppError, AppResult};
 use crate::core::preferences::{EditorOptions, ThemeMode};
 use crate::core::progress::Progress;
@@ -19,6 +20,9 @@ pub struct SessionSnapshot {
     /// Ayudas visuales del editor del Code Lab.
     #[serde(default)]
     pub editor: EditorOptions,
+    /// Ajustes del profesor IA (la clave API va aparte).
+    #[serde(default)]
+    pub ai: AiSettings,
 }
 
 const SESSION_FILE: &str = "session.json";

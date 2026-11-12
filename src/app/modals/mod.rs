@@ -6,6 +6,7 @@ mod compiladores;
 mod railroad;
 mod salida_cargo;
 pub mod settings;
+mod settings_ai;
 mod terminal;
 
 use eframe::egui;

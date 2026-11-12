@@ -1,3 +1,4 @@
+pub mod ai;
 pub mod crate_registry;
 pub mod diagnostic;
 pub mod error;

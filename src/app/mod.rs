@@ -1,5 +1,6 @@
 //! Shell de la aplicación: une el contexto compartido con las sesiones.
 
+pub mod chat;
 pub mod coming_soon;
 pub mod context;
 pub mod landing;
@@ -54,6 +55,11 @@ impl App {
         let Self { ctx: app, sessions } = self;
 
         app.sincronizar_proyecto_terminal();
+        app.recoger_profesor();
+        if app.chat.is_waiting() || app.chat.test_pending.is_some() {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(200));
+        }
         if palette::mode() != app.ui.theme {
             palette::set_mode(ui.ctx(), app.ui.theme);
         }
@@ -156,6 +162,24 @@ impl App {
             }
             app.ui.ruta_actual = Route::Session(id);
             app.ui.anim_trigger = ui.input(|i| i.time);
+        }
+
+        // En la teoría el profesor es una ventana flotante; en el Code Lab vive
+        // como pestaña del panel derecho.
+        if let (Route::Session(_), false, true) = (route, app.ui.in_code_lab, app.ai.enabled) {
+            let place = app
+                .ui
+                .sesion_actual
+                .map(|(n, label)| format!("Sesión {n} · {label} · teoría"))
+                .unwrap_or_default();
+            chat::flotante(
+                ui.ctx(),
+                app,
+                &chat::Lugar {
+                    descripcion: place,
+                    con_codigo: false,
+                },
+            );
         }
 
         shortcuts::handle_global(ui, app);
@@ -499,6 +523,48 @@ mod tests {
                 for corte in textos_cortados(&ctx, &mut app, MIN_WINDOW_SIZE) {
                     hallazgos.push(format!("{} sección {seccion}: {corte}", theme.label()));
                 }
+            }
+        }
+        assert!(hallazgos.is_empty(), "{}", hallazgos.join("\n"));
+    }
+
+    /// Ajustes y chat del profesor no cortan texto en el tamaño mínimo, con
+    /// cada conexión y con una conversación abierta.
+    #[test]
+    fn teacher_settings_and_chat_fit_at_min_size() {
+        use crate::core::ai::{ApiProvider, ChatMessage, CliTool, Connection, Role};
+        let (ctx, mut app) = headless();
+        let mut hallazgos = Vec::new();
+        let conexiones = [
+            None,
+            Some(Connection::Cli(CliTool::Claude)),
+            Some(Connection::Api(ApiProvider::OpenAi)),
+            Some(Connection::Ollama),
+        ];
+        for conexion in conexiones {
+            app.ctx.ai.connection = conexion;
+            app.ctx.chat.messages = vec![
+                ChatMessage {
+                    role: Role::Student,
+                    text: "¿Qué es un lifetime y por qué lo necesito en esta función?".into(),
+                },
+                ChatMessage {
+                    role: Role::Teacher,
+                    text: "Es el plazo de validez de una referencia.\n```rust\nfn f<'a>(x: &'a str) -> &'a str { x }\n```".into(),
+                },
+            ];
+            app.ctx.chat.floating_open = true;
+            app.ctx.ui.ruta_actual = Route::Session(crate::sessions::lifetimes::ID);
+            app.ctx.ui.show_settings_modal = true;
+            app.ctx.ui.settings_tab = modals::settings::TAB_PROFESOR;
+            let _ = textos_cortados(&ctx, &mut app, MIN_WINDOW_SIZE);
+            for corte in textos_cortados(&ctx, &mut app, MIN_WINDOW_SIZE) {
+                hallazgos.push(format!("{conexion:?}: {corte}"));
+            }
+            app.ctx.ui.show_settings_modal = false;
+            let _ = textos_cortados(&ctx, &mut app, MIN_WINDOW_SIZE);
+            for corte in textos_cortados(&ctx, &mut app, MIN_WINDOW_SIZE) {
+                hallazgos.push(format!("chat {conexion:?}: {corte}"));
             }
         }
         assert!(hallazgos.is_empty(), "{}", hallazgos.join("\n"));

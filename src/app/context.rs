@@ -1,8 +1,10 @@
 //! Estado que comparten el shell, las sesiones y las herramientas.
 
 use crate::app::state::{
-    CheckState, EditorState, ProjectState, ScratchBuffers, Target, TerminalState, UiState,
+    ChatState, CheckState, EditorState, ProjectState, ScratchBuffers, Target, TerminalState,
+    UiState,
 };
+use crate::core::ai::{AiSettings, ApiProvider, ChatContext, Connection};
 use crate::core::progress::Progress;
 use crate::services::persistence::{SessionSnapshot, load_session, save_session};
 use crate::services::projects::ProjectService;
@@ -23,6 +25,9 @@ pub struct AppContext {
     pub progress: Progress,
     /// Última comprobación con `cargo check`.
     pub check: CheckState,
+    /// Ajustes del profesor IA.
+    pub ai: AiSettings,
+    pub chat: ChatState,
 }
 
 impl AppContext {
@@ -35,6 +40,8 @@ impl AppContext {
             buffers: ScratchBuffers::new(metas),
             progress: Progress::default(),
             check: CheckState::default(),
+            ai: AiSettings::default(),
+            chat: ChatState::default(),
         }
     }
 
@@ -46,6 +53,7 @@ impl AppContext {
         self.ui.theme = snapshot.theme;
         self.progress = snapshot.progress;
         self.editor.options = snapshot.editor;
+        self.ai = snapshot.ai;
         let Some(project) = snapshot.selected_project else {
             return;
         };
@@ -189,6 +197,7 @@ impl AppContext {
             theme: self.ui.theme,
             progress: self.progress.clone(),
             editor: self.editor.options,
+            ai: self.ai.clone(),
         }) {
             tracing::warn!(%error, "No se pudo guardar la sesión");
         }
@@ -255,6 +264,132 @@ impl AppContext {
         if self.editor.options != options {
             self.editor.options = options;
             self.guardar_preferencias();
+        }
+    }
+
+    /// Cambia los ajustes del profesor y los recuerda.
+    pub fn establecer_ai(&mut self, settings: AiSettings) {
+        if self.ai != settings {
+            self.ai = settings;
+            self.chat.test_result = None;
+            self.guardar_preferencias();
+        }
+    }
+
+    /// Clave guardada para la conexión actual, si usa una.
+    fn clave_actual(&self) -> Option<String> {
+        match self.ai.connection {
+            Some(Connection::Api(provider)) => crate::services::secrets::load_key(provider),
+            _ => None,
+        }
+    }
+
+    /// Guarda la clave que el estudiante escribió para `provider`.
+    pub fn guardar_clave(&mut self, provider: ApiProvider) {
+        let key = std::mem::take(&mut self.chat.key_draft);
+        if key.trim().is_empty() {
+            return;
+        }
+        if let Err(error) = crate::services::secrets::save_key(provider, &key) {
+            tracing::warn!(%error, "No se pudo guardar la clave API");
+            self.chat.test_result = Some(Err(format!("No se pudo guardar la clave: {error}")));
+        } else {
+            self.chat.test_result = None;
+        }
+    }
+
+    pub fn borrar_clave(&mut self, provider: ApiProvider) {
+        crate::services::secrets::delete_key(provider);
+        self.chat.test_result = None;
+    }
+
+    /// Prueba la conexión elegida en segundo plano.
+    pub fn probar_conexion(&mut self, ctx: &eframe::egui::Context) {
+        if self.chat.test_pending.is_some() {
+            return;
+        }
+        let settings = self.ai.clone();
+        let key = self.clave_actual();
+        let slot = std::sync::Arc::new(std::sync::Mutex::new(None));
+        self.chat.test_pending = Some(std::sync::Arc::clone(&slot));
+        self.chat.test_result = None;
+        let ctx = ctx.clone();
+        let task = self
+            .terminal
+            .task_manager
+            .spawn("probar-profesor", move || {
+                let result = crate::services::ai::test(&settings, key);
+                if let Ok(mut slot) = slot.lock() {
+                    *slot = Some(result);
+                }
+                ctx.request_repaint();
+            });
+        if let Err(error) = task {
+            self.chat.test_pending = None;
+            self.chat.test_result = Some(Err(error.to_string()));
+        }
+    }
+
+    /// Envía una pregunta al profesor en segundo plano.
+    pub fn preguntar(&mut self, ctx: &eframe::egui::Context, text: String, context: ChatContext) {
+        if self.chat.is_waiting() || !self.ai.is_ready() || text.trim().is_empty() {
+            return;
+        }
+        self.chat.push_student(text);
+        let request = crate::services::ai::Request {
+            settings: self.ai.clone(),
+            api_key: self.clave_actual(),
+            context,
+            history: self.chat.messages.clone(),
+        };
+        let slot = std::sync::Arc::new(std::sync::Mutex::new(None));
+        self.chat.pending = Some(std::sync::Arc::clone(&slot));
+        let ctx = ctx.clone();
+        let task = self.terminal.task_manager.spawn("profesor-ia", move || {
+            let result = crate::services::ai::ask(&request);
+            if let Ok(mut slot) = slot.lock() {
+                *slot = Some(result);
+            }
+            ctx.request_repaint();
+        });
+        if let Err(error) = task {
+            self.chat.pending = None;
+            self.chat.error = Some(error.to_string());
+        }
+    }
+
+    /// Recoge la respuesta del profesor y el resultado de la prueba, si llegaron.
+    pub fn recoger_profesor(&mut self) {
+        self.chat.collect();
+        self.chat.collect_test();
+    }
+
+    /// Contexto para el profesor según lo que el estudiante permitió compartir.
+    pub fn contexto_profesor(&self, place: String, with_code: bool) -> ChatContext {
+        let code = (with_code && self.ai.share_code)
+            .then(|| self.obtener_codigo_activo().to_owned())
+            .filter(|code| !code.trim().is_empty());
+        let errors = if with_code && self.ai.share_errors {
+            self.check
+                .fresh_diagnostics(self.obtener_codigo_activo())
+                .iter()
+                .map(|d| {
+                    format!(
+                        "{} (línea {}): {}",
+                        d.code.as_deref().unwrap_or("aviso"),
+                        d.line,
+                        d.message
+                    )
+                })
+                .take(8)
+                .collect()
+        } else {
+            Vec::new()
+        };
+        ChatContext {
+            place,
+            code,
+            errors,
         }
     }
 

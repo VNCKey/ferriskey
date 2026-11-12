@@ -326,3 +326,56 @@ fn capturas_problemas() {
         },
     );
 }
+
+/// Ajustes y chat del profesor IA: `cargo test capturas_profesor -- --ignored`.
+#[test]
+#[ignore = "genera imágenes en target/capturas"]
+fn capturas_profesor() {
+    use crate::core::ai::{ApiProvider, ChatMessage, Connection, Role};
+    let normal = egui::vec2(1440.0, 900.0);
+    let conversacion = |app: &mut App| {
+        app.ctx.ai.connection = Some(Connection::Api(ApiProvider::Anthropic));
+        app.ctx.chat.messages = vec![
+            ChatMessage {
+                role: Role::Student,
+                text: "¿Por qué me dice que falta un lifetime?".into(),
+            },
+            ChatMessage {
+                role: Role::Teacher,
+                text: "La función devuelve una referencia pero recibe dos. ¿De cuál depende lo que devuelves?\n```rust\nfn mas_largo<'a>(a: &'a str, b: &'a str) -> &'a str\n```\nPrueba a completarlo.".into(),
+            },
+        ];
+    };
+    capturar_con(
+        "21_profesor_ajustes",
+        normal,
+        sesion(crate::sessions::lifetimes::ID),
+        Some(0),
+        &|app| {
+            app.ctx.ui.show_settings_modal = true;
+            app.ctx.ui.settings_tab = super::modals::settings::TAB_PROFESOR;
+            app.ctx.ai.connection = Some(Connection::Api(ApiProvider::Anthropic));
+        },
+    );
+    capturar_con(
+        "22_profesor_code_lab",
+        normal,
+        sesion(crate::sessions::lifetimes::ID),
+        Some(5),
+        &move |app| {
+            app.ctx.ui.mostrar_explorer_drawer = true;
+            app.ctx.ui.abrir_profesor = true;
+            conversacion(app);
+        },
+    );
+    capturar_con(
+        "23_profesor_flotante",
+        normal,
+        sesion(crate::sessions::lifetimes::ID),
+        Some(0),
+        &move |app| {
+            app.ctx.chat.floating_open = true;
+            conversacion(app);
+        },
+    );
+}

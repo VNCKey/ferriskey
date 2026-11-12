@@ -14,8 +14,9 @@ pub const TAB_ATAJOS: usize = 1;
 pub const TAB_COMANDOS: usize = 2;
 pub const TAB_EDITOR: usize = 3;
 pub const TAB_PROGRESO: usize = 4;
+pub const TAB_PROFESOR: usize = 5;
 
-const SECCIONES: [(usize, &str, &str); 5] = [
+const SECCIONES: [(usize, &str, &str); 6] = [
     (
         TAB_APARIENCIA,
         "Apariencia",
@@ -25,6 +26,11 @@ const SECCIONES: [(usize, &str, &str); 5] = [
         TAB_EDITOR,
         "Editor",
         "Ayudas visuales del editor del Code Lab. Se recuerdan entre sesiones.",
+    ),
+    (
+        TAB_PROFESOR,
+        "Profesor IA",
+        "Un chat que responde tus dudas. Elige cómo se conecta.",
     ),
     (
         TAB_PROGRESO,
@@ -235,6 +241,7 @@ fn contenido(ui: &mut egui::Ui, app: &mut AppContext, alto: f32) -> bool {
                 .show(ui, |ui| match app.ui.settings_tab {
                     TAB_ATAJOS => seccion_atajos(ui),
                     TAB_EDITOR => seccion_editor(ui, app),
+                    TAB_PROFESOR => super::settings_ai::seccion_profesor(ui, app),
                     TAB_PROGRESO => seccion_progreso(ui, app),
                     TAB_COMANDOS => {
                         if let Some(comando) = seccion_comandos(ui) {
@@ -485,7 +492,7 @@ fn tecla_dibujada(ui: &mut egui::Ui, tecla: &str) {
     );
 }
 
-fn texto_tenue(ui: &mut egui::Ui, texto: &str) {
+pub(super) fn texto_tenue(ui: &mut egui::Ui, texto: &str) {
     ui.label(
         egui::RichText::new(texto)
             .size(TextSize::CAPTION)
@@ -493,7 +500,7 @@ fn texto_tenue(ui: &mut egui::Ui, texto: &str) {
     );
 }
 
-fn separador(ui: &mut egui::Ui) {
+pub(super) fn separador(ui: &mut egui::Ui) {
     ui.add_space(6.0);
     let (linea, _) =
         ui.allocate_exact_size(egui::vec2(ui.available_width(), 1.0), egui::Sense::hover());
@@ -534,7 +541,7 @@ fn seccion_editor(ui: &mut egui::Ui, app: &mut AppContext) {
 }
 
 /// Fila con un interruptor a la derecha, el título y su explicación.
-fn interruptor(ui: &mut egui::Ui, valor: &mut bool, titulo: &str, descripcion: &str) {
+pub(super) fn interruptor(ui: &mut egui::Ui, valor: &mut bool, titulo: &str, descripcion: &str) {
     ui.horizontal(|ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let (rect, respuesta) =

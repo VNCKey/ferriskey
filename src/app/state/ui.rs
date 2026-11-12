@@ -20,6 +20,8 @@ pub struct UiState {
     pub sesion_actual: Option<(usize, &'static str)>,
     /// El Code Lab pidió volver a la teoría de su sesión.
     pub volver_a_teoria: bool,
+    /// Pide al Code Lab que muestre la pestaña del profesor.
+    pub abrir_profesor: bool,
     /// Modo de apariencia elegido; el shell lo aplica al dibujar.
     pub theme: ThemeMode,
     pub mostrar_sidebar: bool,
@@ -49,6 +51,7 @@ impl Default for UiState {
             in_code_lab: false,
             sesion_actual: None,
             volver_a_teoria: false,
+            abrir_profesor: false,
             theme: ThemeMode::default(),
             mostrar_sidebar: true,
             mostrar_nav_superior: true,
