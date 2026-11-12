@@ -98,6 +98,7 @@ src/
 
 El detalle de cada capa y sus reglas de dependencia está en
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Para saber cómo se construyó la interfaz y por qué, lee [`docs/GUIA_UI_EGUI.md`](docs/GUIA_UI_EGUI.md).
 
 ---
 
