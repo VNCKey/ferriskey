@@ -324,6 +324,87 @@ mod tests {
             .collect()
     }
 
+    /// Problemas de un lote de triángulos antes de enviarlo a la GPU. Un índice
+    /// fuera de rango o una coordenada NaN puede provocar una excepción gráfica
+    /// del driver (a veces con la ventana en negro).
+    fn problemas_de_malla(mesh: &egui::epaint::Mesh) -> Vec<String> {
+        let mut problemas = Vec::new();
+        if !mesh.indices.len().is_multiple_of(3) {
+            problemas.push(format!(
+                "{} índices no forman triángulos",
+                mesh.indices.len()
+            ));
+        }
+        if let Some(indice) = mesh
+            .indices
+            .iter()
+            .find(|&&indice| indice as usize >= mesh.vertices.len())
+        {
+            problemas.push(format!(
+                "índice {indice} fuera de rango ({} vértices)",
+                mesh.vertices.len()
+            ));
+        }
+        if mesh.vertices.iter().any(|v| {
+            !v.pos.x.is_finite()
+                || !v.pos.y.is_finite()
+                || !v.uv.x.is_finite()
+                || !v.uv.y.is_finite()
+        }) {
+            problemas.push("vértices con coordenadas no finitas".to_owned());
+        }
+        problemas
+    }
+
+    /// Los triángulos que se envían a la GPU son válidos en todas las
+    /// pantallas y a cualquier tamaño de ventana, incluso absurdos.
+    #[test]
+    fn tessellated_meshes_are_valid_at_any_window_size() {
+        let (ctx, mut app) = headless();
+        app.ctx.progress.mark_done("foundations", 0, 6);
+        app.ctx.progress.mark_done("concepts", 0, 8);
+
+        let mut rutas = vec![Route::Landing, Route::Panel, Route::ComingSoon];
+        for meta in app.sessions.metas().collect::<Vec<_>>() {
+            rutas.push(Route::Session(meta.id));
+        }
+        let tamanos = [
+            egui::vec2(1.0, 1.0),
+            egui::vec2(40.0, 40.0),
+            egui::vec2(300.0, 200.0),
+            egui::vec2(800.0, 600.0),
+            egui::vec2(1440.0, 900.0),
+            egui::vec2(3840.0, 2160.0),
+        ];
+
+        let mut hallazgos = Vec::new();
+        for ruta in rutas {
+            app.ctx.ui.ruta_actual = ruta;
+            for size in tamanos {
+                for fotograma in 0..2 {
+                    let input = egui::RawInput {
+                        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                        ..Default::default()
+                    };
+                    let output = ctx.run_ui(input, |ui| app.draw(ui));
+                    let primitivas = ctx.tessellate(output.shapes, output.pixels_per_point);
+                    for primitiva in primitivas {
+                        if let egui::epaint::Primitive::Mesh(mesh) = primitiva.primitive {
+                            for problema in problemas_de_malla(&mesh) {
+                                hallazgos.push(format!(
+                                    "{ruta:?} {}x{} (frame {fotograma}): {problema}",
+                                    size.x, size.y
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        hallazgos.dedup();
+        assert!(hallazgos.is_empty(), "{}", hallazgos.join("\n"));
+    }
+
     /// La portada y el panel (con progreso) no cortan texto ni en la ventana
     /// más pequeña ni en una grande.
     #[test]
