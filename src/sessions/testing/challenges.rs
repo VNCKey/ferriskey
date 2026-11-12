@@ -1,6 +1,6 @@
 //! Retos del Code Lab de esta sesión.
 
-use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep};
+use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep, Support};
 
 pub const CHALLENGES: &[Challenge] = &[
     Challenge {
@@ -23,6 +23,7 @@ mod tests {
     }
 }",
         tags: &["#[test]", "#[cfg(test)]", "Unit"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a comprobar una unidad pequeña del código junto a su implementación.",
             steps: &[
@@ -56,6 +57,7 @@ fn comprobar_resultados() {
     assert_ne!(2 + 2, 5);
 }",
         tags: &["assert!", "assert_eq!", "assert_ne!"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a expresar expectativas con las macros de aserción de Rust.",
             steps: &[
@@ -88,6 +90,7 @@ fn prueba_la_api_publica() {
     assert_eq!(sumar(10, 20), 30);
 }",
         tags: &["tests/", "pub", "API"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a probar la API pública de tu crate desde la carpeta tests/.",
             steps: &[
@@ -121,6 +124,7 @@ pub fn sumar(a: i32, b: i32) -> i32 {
     a + b
 }",
         tags: &["///", "Examples", "cargo test"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a convertir ejemplos de documentación en pruebas ejecutables.",
             steps: &[
@@ -150,6 +154,7 @@ cargo test nombre_del_test
 cargo test -- --nocapture
 cargo test -- --ignored",
         tags: &["cargo test", "--nocapture", "--ignored"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a elegir el comando de Cargo adecuado para ejecutar e inspeccionar tus pruebas.",
             steps: &[
@@ -176,6 +181,7 @@ cargo test -- --ignored",
         task: "Responde correctamente las cinco preguntas para completar la sesión.",
         example: "",
         tags: &[],
+        support: Support::NONE,
         kind: ChallengeKind::Quiz,
     },
 ];

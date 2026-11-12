@@ -1,6 +1,6 @@
 //! Retos del Code Lab de esta sesión.
 
-use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep};
+use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep, Support};
 
 pub const CHALLENGES: &[Challenge] = &[
     Challenge {
@@ -17,6 +17,7 @@ enum Lista {
     Nil,
 }",
         tags: &["Box<T>", "Stack", "Heap"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a colocar un valor en el Heap conservando un propietario claro.",
             steps: &[
@@ -48,6 +49,7 @@ let copia_a = Rc::clone(&dato);
 let copia_b = Rc::clone(&dato);
 let total = Rc::strong_count(&dato);",
         tags: &["Rc<T>", "Arc<T>", "Ownership"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a compartir Ownership con un contador adecuado al entorno.",
             steps: &[
@@ -81,6 +83,7 @@ let contador = RefCell::new(10);
 }
 let resultado = *contador.borrow();",
         tags: &["RefCell<T>", "borrow", "Runtime"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás qué significa Interior Mutability y cuándo sus préstamos se comprueban en Runtime.",
             steps: &[
@@ -112,6 +115,7 @@ let estado = Rc::new(RefCell::new(0));
 let referencia = Rc::clone(&estado);
 *referencia.borrow_mut() += 1;",
         tags: &["Rc", "RefCell", "Interior Mutability"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a combinar Ownership compartido y mutabilidad interior en un solo hilo.",
             steps: &[
@@ -142,6 +146,7 @@ let texto: &str = referencia;
 
 // dato se libera al terminar su Scope",
         tags: &["Deref", "Drop", "Scope"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás cómo un Smart Pointer accede a su valor y libera recursos al terminar su Scope.",
             steps: &[
@@ -168,6 +173,7 @@ let texto: &str = referencia;
         task: "Responde correctamente las cinco preguntas para completar la sesión.",
         example: "",
         tags: &[],
+        support: Support::NONE,
         kind: ChallengeKind::Quiz,
     },
 ];

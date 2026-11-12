@@ -1,6 +1,6 @@
 //! Retos del Code Lab de esta sesión.
 
-use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep};
+use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep, Support};
 
 pub const CHALLENGES: &[Challenge] = &[
 Challenge {
@@ -14,6 +14,7 @@ task: "Crea un closure que reciba un número y devuelva su doble. Después ejec�
 example: "let doble = |numero: i32| numero * 2;
 let resultado = doble(5);",
 tags: &["Closure", "| |", "Expression"],
+support: Support::NONE,
 kind: ChallengeKind::Guided(Guide { intro: "En esta parte aprenderás qué es un Closure, cómo se escribe y cómo se guarda para ejecutarlo después.", steps: &[GuideStep { heading: "1. Sintaxis", example: Some("let doble = |numero: i32| numero * 2;") },
 GuideStep { heading: "2. Parámetros", example: Some("let sumar = |a: i32, b: i32| a + b;") },
 GuideStep { heading: "3. Resultado", example: Some("let resultado = doble(5);") }] }),
@@ -30,6 +31,7 @@ example: "let factor = 10;
 let multiplicar = |numero| numero * factor;
 let resultado = multiplicar(5);",
 tags: &["Capture", "Fn", "FnMut"],
+support: Support::NONE,
 kind: ChallengeKind::Guided(Guide { intro: "En esta parte aprenderás cómo un Closure utiliza variables externas y cómo cambia la captura cuando necesita modificarlas.", steps: &[GuideStep { heading: "1. Captura inmutable", example: Some("let factor = 10;\nlet multiplicar = |numero| numero * factor;") },
 GuideStep { heading: "2. Captura mutable", example: Some("let mut contador = 0;\nlet mut avanzar = || {\n    contador += 1;\n};") }] }),
 },
@@ -46,6 +48,7 @@ let imprimir = move || println!(\"{mensaje}\");
 
 imprimir();",
 tags: &["move", "Ownership", "Capture"],
+support: Support::NONE,
 kind: ChallengeKind::Guided(Guide { intro: "En esta parte aprenderás cómo move transfiere el Ownership de los valores capturados al Closure.", steps: &[GuideStep { heading: "1. move", example: Some("let mensaje = String::from(\"Rust\");\nlet imprimir = move || println!(\"{mensaje}\");") },
 GuideStep { heading: "2. Transferencia de Ownership", example: Some("imprimir();\n// println!(\"{mensaje}\"); // value moved") }] }),
 },
@@ -63,6 +66,7 @@ example: "fn aplicar(valor: i32, operacion: impl Fn(i32) -> i32) -> i32 {
 
 let resultado = aplicar(7, |numero| numero * numero);",
 tags: &["impl Fn", "Parameter", "Closure"],
+support: Support::NONE,
 kind: ChallengeKind::Guided(Guide { intro: "En esta parte aprenderás a pasar un Closure a una función para separar la operación de la estructura que la ejecuta.", steps: &[GuideStep { heading: "1. impl Fn", example: Some("fn aplicar(valor: i32, op: impl Fn(i32) -> i32) -> i32 {\n    op(valor)\n}") },
 GuideStep { heading: "2. Higher-Order Function", example: Some("let resultado = aplicar(7, |numero| numero * numero);") }] }),
 },
@@ -74,6 +78,7 @@ explanation: "Esta evaluación repasa la sintaxis, la captura del entorno, `move
 task: "Responde correctamente las cinco preguntas para completar la sesión.",
 example: "",
 tags: &[],
+support: Support::NONE,
 kind: ChallengeKind::Quiz,
 }
 ];

@@ -203,3 +203,29 @@ fn capturas() {
         Some(0),
     );
 }
+
+/// Code Lab con panel de retos y terminal abiertos: `cargo test capturas_code_lab -- --ignored`.
+#[test]
+#[ignore = "genera imágenes en target/capturas"]
+fn capturas_code_lab() {
+    let normal = egui::vec2(1440.0, 900.0);
+    for (nombre, id, tab) in [
+        ("15_code_lab_retos", crate::sessions::lifetimes::ID, 5),
+        ("16_code_lab_foundations", foundations::ID, 1),
+    ] {
+        capturar_con(nombre, normal, sesion(id), Some(tab), &|app| {
+            app.ctx.ui.mostrar_explorer_drawer = true;
+            app.ctx.ui.mostrar_console_drawer = true;
+        });
+    }
+    capturar_con(
+        "17_code_lab_pequena",
+        egui::vec2(800.0, 600.0),
+        sesion(crate::sessions::lifetimes::ID),
+        Some(5),
+        &|app| {
+            app.ctx.ui.mostrar_explorer_drawer = true;
+            app.ctx.ui.mostrar_console_drawer = true;
+        },
+    );
+}

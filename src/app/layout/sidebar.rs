@@ -4,12 +4,18 @@ use crate::app::layout::statusbar::STATUS_BAR_TOP_ID;
 use crate::app::router::Route;
 use crate::sessions::CourseEntry;
 use crate::ui::Colors;
+use crate::ui::RichTextExt;
 use crate::ui::TextSize;
 use eframe::egui;
 use std::sync::atomic::Ordering;
 
 /// Dibuja la barra lateral con una entrada por sesión registrada.
 pub fn show(ui: &mut egui::Ui, app: &mut AppContext, entries: impl Iterator<Item = CourseEntry>) {
+    if app.ui.in_code_lab {
+        rail(ui, app, entries);
+        return;
+    }
+
     let mut is_expanded = app.ui.mostrar_sidebar;
 
     let color_sidebar = Colors::bg_app(); // Aún más oscuro para dar profundidad
@@ -226,27 +232,212 @@ pub fn show(ui: &mut egui::Ui, app: &mut AppContext, entries: impl Iterator<Item
             });
         });
 
-    // La línea divisoria termina antes del footer global. El borde automático
-    // del Panel ocuparía toda la ventana y quedaría por encima del footer.
     if let Some(response) = sidebar_response {
-        let sidebar_rect = response.response.rect;
-        let footer_top = ui
-            .ctx()
-            .data(|data| {
-                data.get_temp::<Option<f32>>(egui::Id::new(STATUS_BAR_TOP_ID))
-                    .flatten()
-            })
-            .unwrap_or(sidebar_rect.bottom());
-        let divider_bottom = footer_top.min(sidebar_rect.bottom());
-
-        ui.painter().line_segment(
-            [
-                egui::pos2(sidebar_rect.right(), sidebar_rect.top()),
-                egui::pos2(sidebar_rect.right(), divider_bottom),
-            ],
-            egui::Stroke::new(1.0, Colors::border()),
-        );
+        paint_divider(ui, response.response.rect);
     }
 
     app.ui.mostrar_sidebar = is_expanded;
+}
+
+/// La línea divisoria termina antes del footer global. El borde automático
+/// del Panel ocuparía toda la ventana y quedaría por encima del footer.
+fn paint_divider(ui: &egui::Ui, sidebar_rect: egui::Rect) {
+    let footer_top = ui
+        .ctx()
+        .data(|data| {
+            data.get_temp::<Option<f32>>(egui::Id::new(STATUS_BAR_TOP_ID))
+                .flatten()
+        })
+        .unwrap_or(sidebar_rect.bottom());
+    let divider_bottom = footer_top.min(sidebar_rect.bottom());
+
+    ui.painter().line_segment(
+        [
+            egui::pos2(sidebar_rect.right(), sidebar_rect.top()),
+            egui::pos2(sidebar_rect.right(), divider_bottom),
+        ],
+        egui::Stroke::new(1.0, Colors::border()),
+    );
+}
+
+const RAIL_WIDTH: f32 = 56.0;
+
+/// Versión plegada de la barra para el Code Lab: un botón por sesión, con su
+/// número, para dejar todo el ancho al laboratorio.
+fn rail(ui: &mut egui::Ui, app: &mut AppContext, entries: impl Iterator<Item = CourseEntry>) {
+    let mut expanded = app.ui.mostrar_sidebar;
+    let response = egui::Panel::left("sidebar_rail")
+        .exact_size(RAIL_WIDTH)
+        .resizable(false)
+        .frame(
+            egui::Frame::new()
+                .fill(Colors::bg_app())
+                .inner_margin(egui::Margin::symmetric(8, 12)),
+        )
+        .show_collapsible(ui, &mut expanded, |ui| {
+            ui.vertical_centered(|ui| {
+                let logo = ui
+                    .add(
+                        egui::Label::new(
+                            egui::RichText::new("FP")
+                                .size(TextSize::LEAD)
+                                .emphasis()
+                                .color(Colors::accent()),
+                        )
+                        .sense(egui::Sense::click()),
+                    )
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .on_hover_text("Volver a la pantalla de inicio (FerrisPE)");
+                if logo.clicked() {
+                    app.ui.ruta_actual = Route::Landing;
+                }
+                ui.add_space(12.0);
+
+                let utilities_height = 3.0 * 36.0 + 12.0;
+                let list_height = (ui.available_height() - utilities_height).max(0.0);
+                ui.allocate_ui(egui::vec2(ui.available_width(), list_height), |ui| {
+                    egui::ScrollArea::vertical()
+                        .id_salt("sidebar_rail_scroll")
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| {
+                            ui.spacing_mut().item_spacing.y = 4.0;
+                            for entry in entries {
+                                let route = Route::Session(entry.meta.id);
+                                let selected = app.ui.ruta_actual == route;
+                                if rail_number(ui, entry, selected).clicked() {
+                                    app.ui.ruta_actual = route;
+                                    app.ui.anim_trigger = ui.input(|i| i.time);
+                                }
+                            }
+                        });
+                });
+
+                ui.add_space(8.0);
+                utilities(ui, app);
+            });
+        });
+    if let Some(response) = response {
+        paint_divider(ui, response.response.rect);
+    }
+    app.ui.mostrar_sidebar = expanded;
+}
+
+/// Botón con el número de la sesión; el nombre sale al pasar el ratón.
+fn rail_number(ui: &mut egui::Ui, entry: CourseEntry, selected: bool) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(38.0, 32.0), egui::Sense::click());
+    if ui.is_rect_visible(rect) {
+        let fill = if selected {
+            Some(Colors::nav_selected())
+        } else if response.hovered() {
+            Some(Colors::nav_hover())
+        } else {
+            None
+        };
+        if let Some(fill) = fill {
+            ui.painter()
+                .rect_filled(rect, egui::CornerRadius::same(8), fill);
+        }
+        let color = if selected {
+            Colors::accent()
+        } else {
+            Colors::text_dim()
+        };
+        ui.painter().text(
+            rect.center(),
+            egui::Align2::CENTER_CENTER,
+            format!("{:02}", entry.number),
+            egui::FontId::monospace(TextSize::SMALL),
+            color,
+        );
+    }
+    response
+        .on_hover_text(entry.meta.label)
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// Botones de la zona inferior del riel: información, terminal y ajustes.
+fn utilities(ui: &mut egui::Ui, app: &mut AppContext) {
+    ui.spacing_mut().item_spacing.y = 4.0;
+
+    let cargo_open = app.ui.show_cargo_output_modal.load(Ordering::Relaxed);
+    if rail_icon(
+        ui,
+        RailIcon::Text("i"),
+        cargo_open,
+        "Información / Salida de compilación y macros",
+    )
+    .clicked()
+    {
+        app.ui
+            .show_cargo_output_modal
+            .store(!cargo_open, Ordering::Relaxed);
+    }
+
+    let terminal_open = app.ui.show_terminal_modal;
+    if rail_icon(
+        ui,
+        RailIcon::Image(crate::assets::icons::TERMINAL),
+        terminal_open,
+        "Terminal del sistema interactiva",
+    )
+    .clicked()
+    {
+        app.ui.show_terminal_modal = !terminal_open;
+    }
+
+    let settings_open = app.ui.show_settings_modal;
+    if rail_icon(
+        ui,
+        RailIcon::Bytes("bytes://config.svg", crate::assets::diagrams::CONFIG),
+        settings_open,
+        "Configuración y Atajos de Teclado",
+    )
+    .clicked()
+    {
+        app.ui.show_settings_modal = !settings_open;
+    }
+}
+
+enum RailIcon {
+    Text(&'static str),
+    Image(egui::ImageSource<'static>),
+    Bytes(&'static str, &'static [u8]),
+}
+
+fn rail_icon(ui: &mut egui::Ui, icon: RailIcon, active: bool, tooltip: &str) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(38.0, 32.0), egui::Sense::click());
+    if ui.is_rect_visible(rect) {
+        if response.hovered() {
+            ui.painter()
+                .rect_filled(rect, egui::CornerRadius::same(8), Colors::nav_hover());
+        }
+        let color = if active {
+            Colors::accent()
+        } else {
+            Colors::text_muted()
+        };
+        let slot = egui::Rect::from_center_size(rect.center(), egui::vec2(18.0, 18.0));
+        match icon {
+            RailIcon::Text(text) => {
+                ui.painter().text(
+                    rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    text,
+                    egui::FontId::new(TextSize::LEAD, crate::ui::fonts::bold()),
+                    color,
+                );
+            }
+            RailIcon::Image(source) => {
+                egui::Image::new(source).tint(color).paint_at(ui, slot);
+            }
+            RailIcon::Bytes(uri, bytes) => {
+                egui::Image::from_bytes(uri, bytes)
+                    .tint(color)
+                    .paint_at(ui, slot);
+            }
+        }
+    }
+    response
+        .on_hover_text(tooltip)
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
 }

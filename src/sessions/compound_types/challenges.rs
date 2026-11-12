@@ -1,6 +1,6 @@
 //! Retos del Code Lab de esta sesión.
 
-use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep};
+use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep, Support};
 
 pub const CHALLENGES: &[Challenge] = &[
     Challenge {
@@ -11,6 +11,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Recorre el Array completo: crea cuatro valores, consulta un índice, modifica una posición y extrae el primero y el último elemento con un Destructuring Pattern.",
         example: "let mut notas: [u8; 4] = [10, 12, 15, 18];\nlet ceros = [0; 4];\nlet segunda = notas[1];\nnotas[0] = 20;\nlet [primera, _, .., ultima] = notas;",
         tags: &["[T; N]", "Index", "Destructuring Pattern"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a trabajar con un Array paso a paso: desde su creación hasta su Destructuring Pattern.",
             steps: &[
@@ -43,6 +44,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Crea una Tuple, accede a una posición, modifica una Tuple mutable y termina separando sus valores con un Destructuring Pattern.",
         example: "let datos = (\"Alicia\", 26, true);\nlet nombre = datos.0;\n\nlet mut punto = (10, 20);\npunto.0 = 15;\n\nlet (nombre, edad, activo) = datos;\nlet (primero, .., ultimo) = (10, 20, 30);",
         tags: &["Tuple", ".0", "Destructuring Pattern"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a agrupar valores diferentes en una Tuple y a separar sus elementos de forma clara.",
             steps: &[
@@ -79,6 +81,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Crea un `Vec`, agrega y quita elementos, y después crea un `HashMap` sencillo para relacionar una palabra con un número.",
         example: "let mut niveles = vec![1, 2, 4];\nniveles.push(8);\nniveles.insert(1, 3);\nniveles.remove(0);\n\nuse std::collections::HashMap;\nlet mut puntos = HashMap::new();\npuntos.insert(\"Rust\", 100);\nlet existe = puntos.contains_key(\"Rust\");",
         tags: &["Vec", "HashMap", "len"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás cómo guardar varios valores cuando una colección necesita crecer, reducirse o relacionar claves con valores.",
             steps: &[
@@ -113,6 +116,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Crea una vista de un Array, modifica otra vista mutable y termina tomando un `&str` desde una `String`.",
         example: "let datos = [10, 20, 30, 40, 50];\nlet vista = &datos[1..4];\n\nlet mut valores = [10, 20, 30, 40];\nlet parte = &mut valores[1..3];\nparte[0] = 99;\n\nlet texto = String::from(\"Rust\");\nlet palabra: &str = &texto[..];",
         tags: &["&[T]", "&mut [T]", "Range"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a crear vistas sobre datos existentes sin copiar la colección original.",
             steps: &[
@@ -149,6 +153,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Responde correctamente las diez preguntas para completar la sesión.",
         example: "",
         tags: &[],
+        support: Support::NONE,
         kind: ChallengeKind::Quiz,
     },
 ];

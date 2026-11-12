@@ -1,6 +1,6 @@
 //! Retos del Code Lab de esta sesión.
 
-use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep};
+use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep, Support};
 
 pub const CHALLENGES: &[Challenge] = &[
     Challenge {
@@ -17,6 +17,7 @@ let handle = thread::spawn(|| {
 
 let resultado = handle.join().unwrap();",
         tags: &["thread::spawn", "move", "join"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a iniciar un hilo y esperar su resultado de forma explícita.",
             steps: &[
@@ -51,6 +52,7 @@ thread::spawn(move || {
 
 let recibido = rx.recv().unwrap();",
         tags: &["mpsc", "send", "recv"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a comunicar Threads mediante un canal sin compartir directamente la memoria.",
             steps: &[
@@ -85,6 +87,7 @@ let copia = Arc::clone(&contador);
     *valor += 1;
 }",
         tags: &["Arc", "Mutex", "lock"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a compartir y proteger un dato con Arc y Mutex.",
             steps: &[
@@ -115,6 +118,7 @@ std::thread::spawn(move || {
     let _ = mensaje;
 });",
         tags: &["Send", "Sync", "Threads"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás qué reglas permiten transferir o compartir valores entre Threads.",
             steps: &[
@@ -145,6 +149,7 @@ drop(primero);
 
 let segundo = recurso_b.lock().unwrap();",
         tags: &["Data Race", "MutexGuard", "Deadlock"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a mantener pequeños los bloqueos y a reconocer riesgos de Deadlock.",
             steps: &[
@@ -171,6 +176,7 @@ let segundo = recurso_b.lock().unwrap();",
         task: "Responde correctamente las cinco preguntas para completar la sesión.",
         example: "",
         tags: &[],
+        support: Support::NONE,
         kind: ChallengeKind::Quiz,
     },
 ];

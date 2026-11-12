@@ -74,9 +74,20 @@ impl App {
         let mut accion_portada = None;
 
         let siguiente = route.session().and_then(|id| sessions.next_after(id));
+        app.ui.sesion_actual = route
+            .session()
+            .and_then(|id| sessions.entries().find(|entry| entry.meta.id == id))
+            .map(|entry| (entry.number, entry.meta.label));
         let mut session = route.session().and_then(|id| sessions.get_mut(id));
+        // En el Code Lab el encabezado del propio laboratorio sustituye a la barra
+        // de pestañas, y desde él se vuelve a la teoría.
         if let Some(session) = session.as_deref_mut() {
-            session.show_top_nav(ui, app);
+            if std::mem::take(&mut app.ui.volver_a_teoria) {
+                session.select_tab(0);
+            }
+            if !session.in_code_lab() {
+                session.show_top_nav(ui, app);
+            }
         }
         app.ui.in_code_lab = session
             .as_deref()

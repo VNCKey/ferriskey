@@ -1,6 +1,6 @@
 //! Retos del Code Lab de esta sesión.
 
-use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep};
+use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep, Support};
 
 pub const CHALLENGES: &[Challenge] = &[
     Challenge {
@@ -11,6 +11,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Construye una decisión que indique si una persona puede acceder. Después cambia la condición y observa cómo cambia el valor obtenido.",
         example: "let edad = 20;\nlet tiene_permiso = true;\nlet acceso = if edad >= 18 && tiene_permiso {\n    \"permitido\"\n} else {\n    \"denegado\"\n};",
         tags: &["if", "else if", "bool"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a elegir entre caminos y a obtener valores mediante condiciones booleanas.",
             steps: &[
@@ -49,6 +50,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Practica las tres formas de repetición: cuenta con `for`, usa `while` con una condición y termina un `loop` mediante `break`.",
         example: "let mut contador = 0;\nwhile contador < 3 {\n    contador += 1;\n}\n\nfor numero in 1..=3 {\n    let _ = numero;\n}\n\nlet resultado = loop {\n    break 42;\n};",
         tags: &["loop", "while", "for"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a repetir acciones con la construcción adecuada y a controlar cada vuelta.",
             steps: &[
@@ -83,6 +85,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Clasifica una puntuación con rangos y devuelve una letra. Añade un patrón `_` para cubrir todos los valores restantes.",
         example: "let nota = 85;\nlet resultado = match nota {\n    90..=100 => 'A',\n    70..=89 => 'B',\n    _ => 'F',\n};",
         tags: &["match", "_", "Pattern Matching"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a comparar valores con patrones y a cubrir todos los casos posibles.",
             steps: &[
@@ -125,6 +128,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Responde correctamente las diez preguntas para completar la sesión.",
         example: "",
         tags: &[],
+        support: Support::NONE,
         kind: ChallengeKind::Quiz,
     },
 ];

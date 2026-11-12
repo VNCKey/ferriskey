@@ -1,6 +1,6 @@
 //! Retos del Code Lab de esta sesión.
 
-use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep};
+use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep, Support};
 
 pub const CHALLENGES: &[Challenge] = &[
     Challenge {
@@ -15,6 +15,7 @@ pub const CHALLENGES: &[Challenge] = &[
 
 let saludo = obtener_saludo().await;",
         tags: &["async fn", "Future", ".await"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a describir una operación asíncrona y esperar su Future.",
             steps: &[
@@ -43,6 +44,7 @@ let saludo = obtener_saludo().await;",
 // Todavía no se ha obtenido el resultado.
 let datos = futuro.await;",
         tags: &["Future", "Pending", "I/O"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás por qué un Future representa trabajo pendiente hasta que alguien lo conduce.",
             steps: &[
@@ -76,6 +78,7 @@ async fn main() {
     let resultado = tarea.await.unwrap();
 }",
         tags: &["Tokio", "Runtime", "spawn"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás qué aporta Tokio para ejecutar tareas asíncronas.",
             steps: &[
@@ -107,6 +110,7 @@ tokio::select! {
     _ = tokio::time::sleep(duracion) => { }
 }",
         tags: &["join!", "select!", "Timeout"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a esperar varios Futures o responder al primer evento disponible.",
             steps: &[
@@ -139,6 +143,7 @@ let respuesta = cliente.get(url).send().await?;
 // Trabajo bloqueante: no lo mezcles sin planificarlo
 let resultado = tokio::task::spawn_blocking(|| calcular());",
         tags: &["Async", "Blocking", "spawn_blocking"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a distinguir una espera asíncrona de una operación que bloquea el Runtime.",
             steps: &[
@@ -165,6 +170,7 @@ let resultado = tokio::task::spawn_blocking(|| calcular());",
         task: "Responde correctamente las cinco preguntas para completar la sesión.",
         example: "",
         tags: &[],
+        support: Support::NONE,
         kind: ChallengeKind::Quiz,
     },
 ];

@@ -71,8 +71,6 @@ impl Session for Concepts {
             self.tab = tab;
             if tab == TAB_CODE_LAB {
                 // El Code Lab arranca con el editor despejado y las instrucciones listas.
-                app.ui.mostrar_explorer_drawer = false;
-                app.ui.codelab_drawer_tab = 0;
             }
         }
     }

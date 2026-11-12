@@ -1,6 +1,6 @@
 //! Retos del Code Lab de esta sesión.
 
-use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep};
+use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep, Support};
 
 pub const CHALLENGES: &[Challenge] = &[
 Challenge {
@@ -49,6 +49,7 @@ let usuario = Usuario {
     edad: 5,
 };",
 tags: &["Struct", "Fields", "impl"],
+support: Support::NONE,
 kind: ChallengeKind::Guided(Guide { intro: "En esta parte aprenderás a agrupar datos relacionados mediante campos nombrados y a construir instancias de una Struct.", steps: &[GuideStep { heading: "1. Declarar una Struct", example: Some("struct Usuario {\n    nombre: String,\n    edad: u32,\n}") },
 GuideStep { heading: "2. Crear una instancia", example: Some("let usuario = Usuario {\n    nombre: String::from(\"Ana\"),\n    edad: 25,\n};") },
 GuideStep { heading: "3. Acceder a los campos", example: Some("let nombre = usuario.nombre;\nlet edad = usuario.edad;") },
@@ -105,6 +106,7 @@ enum Mensaje {
 let estado = Estado::Activo;
 let mensaje = Mensaje::Texto(String::from(\"Hola\"));",
 tags: &["Enum", "Variants", "Pattern"],
+support: Support::NONE,
 kind: ChallengeKind::Guided(Guide { intro: "En esta parte aprenderás a representar alternativas con variantes simples o con datos asociados.", steps: &[GuideStep { heading: "1. Declarar un Enum", example: Some("enum Estado {\n    Activo,\n    Apagado,\n}") },
 GuideStep { heading: "2. Variantes simples", example: Some("enum Estado {\n    Activo,\n    Apagado,\n}") },
 GuideStep { heading: "3. Crear una Variant", example: Some("let estado = Estado::Activo;") },
@@ -156,6 +158,7 @@ let usuario = Usuario {
 };
 usuario.describir();",
 tags: &["Trait", "impl", "Behavior"],
+support: Support::NONE,
 kind: ChallengeKind::Guided(Guide { intro: "En esta parte aprenderás a definir comportamiento compartido y a implementarlo para tus tipos propios.", steps: &[GuideStep { heading: "1. Declarar un Trait", example: Some("trait Describible {\n    fn describir(&self);\n}") },
 GuideStep { heading: "2. Método requerido", example: Some("trait Describible {\n    fn describir(&self);\n}") },
 GuideStep { heading: "3. Preparar una Struct", example: Some("struct Usuario {\n    nombre: String,\n}") },
@@ -199,6 +202,7 @@ if let Mensaje::Texto(texto) = mensaje {
     let _ = texto;
 }",
 tags: &["if let", "while let", "Variant"],
+support: Support::NONE,
 kind: ChallengeKind::Guided(Guide { intro: "En esta parte aprenderás a comprobar variantes y extraer sus datos mediante if let y while let.", steps: &[GuideStep { heading: "1. Pattern", example: Some("enum Estado {\n    Activo,\n    Apagado,\n}") },
 GuideStep { heading: "2. match", example: Some("match estado {\n    Estado::Activo => println!(\"activo\"),\n    Estado::Apagado => println!(\"apagado\"),\n}") },
 GuideStep { heading: "3. Exhaustiveness", example: Some("match estado {\n    Estado::Activo => println!(\"activo\"),\n    Estado::Apagado => println!(\"apagado\"),\n}") },
@@ -219,6 +223,7 @@ explanation: "Esta evaluación repasa Structs, Enums, Traits y Pattern Matching.
 task: "Responde correctamente las cinco preguntas para completar la sesión.",
 example: "",
 tags: &[],
+support: Support::NONE,
 kind: ChallengeKind::Quiz,
 }
 ];

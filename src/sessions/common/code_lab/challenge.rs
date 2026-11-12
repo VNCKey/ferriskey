@@ -7,7 +7,8 @@ use syntect::highlighting::Theme;
 use syntect::parsing::SyntaxSet;
 
 use crate::app::AppContext;
-use crate::ui::text::{codigo_resaltado_bloque, titulo_seccion};
+use crate::ui::Colors;
+use crate::ui::text::codigo_resaltado_bloque;
 
 /// Un paso práctico del Code Lab.
 #[derive(Debug)]
@@ -24,7 +25,40 @@ pub struct Challenge {
     pub example: &'static str,
     /// Etiquetas temáticas; si está vacío se muestra el subtítulo.
     pub tags: &'static [&'static str],
+    /// Ayudas opcionales: pistas, solución, criterios y código inicial.
+    pub support: Support,
     pub kind: ChallengeKind,
+}
+
+/// Dibujo adicional que un reto puede añadir bajo su enunciado.
+pub type ChallengeExtra = fn(&mut egui::Ui, &mut AppContext);
+
+/// Ayudas de un reto. Todo es opcional: un reto sin pistas ni solución
+/// simplemente no muestra esas pestañas, así que cada sesión puede ampliarse
+/// a su ritmo con `Support { hints: &[..], ..Support::NONE }`.
+#[derive(Debug, Clone, Copy)]
+pub struct Support {
+    /// Pistas graduales, de la más vaga a la más concreta.
+    pub hints: &'static [&'static str],
+    /// Solución de referencia; se desbloquea tras usar las pistas.
+    pub solution: Option<&'static str>,
+    /// Lo que debe cumplirse para dar el reto por superado.
+    pub criteria: &'static [&'static str],
+    /// Código con el que arranca el editor; vacío deja el archivo como está.
+    pub starter_code: &'static str,
+    /// Contenido propio de la sesión (por ejemplo, un analizador de binarios).
+    pub extra: Option<ChallengeExtra>,
+}
+
+impl Support {
+    /// Sin ayudas.
+    pub const NONE: Self = Self {
+        hints: &[],
+        solution: None,
+        criteria: &[],
+        starter_code: "",
+        extra: None,
+    };
 }
 
 #[derive(Debug)]
@@ -50,101 +84,152 @@ pub struct GuideStep {
     pub example: Option<&'static str>,
 }
 
-const COLOR_TEXTO: egui::Color32 = egui::Color32::from_rgb(205, 215, 230);
-
-/// Dibuja el enunciado completo de un reto en el panel lateral del Code Lab.
+/// Dibuja el enunciado completo de un reto en el panel derecho del Code Lab.
 pub fn show_challenge(
     ui: &mut egui::Ui,
-    app: &AppContext,
+    app: &mut AppContext,
     number: usize,
+    total: usize,
     challenge: &Challenge,
-    orange: egui::Color32,
-    cyan: egui::Color32,
 ) {
-    let theme = &app.editor.theme_set.themes[crate::ui::palette::syntax_theme()];
-    let syntax_set = &app.editor.syntax_set;
+    let theme = app.editor.theme_set.themes[crate::ui::palette::syntax_theme()].clone();
+    let syntax_set = app.editor.syntax_set.clone();
+    let text_color = Colors::text();
 
-    ui.add_space(4.0);
-    ui.heading(
-        egui::RichText::new(format!("{number}. {}", challenge.title))
+    ui.label(
+        egui::RichText::new(format!("RETO {number} DE {total}"))
+            .size(TextSize::CAPTION)
+            .emphasis()
+            .color(Colors::accent()),
+    );
+    ui.add_space(6.0);
+    ui.label(
+        egui::RichText::new(challenge.title)
             .size(TextSize::HEADING)
             .emphasis()
-            .color(egui::Color32::WHITE),
+            .color(Colors::text_strong()),
     );
     ui.add_space(8.0);
 
     ui.horizontal_wrapped(|ui| {
-        chip(
-            ui,
-            egui::RichText::new(challenge.category).emphasis(),
-            egui::Color32::from_rgb(20, 38, 28),
-            egui::Color32::from_rgb(0, 200, 120),
-        );
-
+        ui.spacing_mut().item_spacing = egui::vec2(6.0, 6.0);
+        chip(ui, challenge.category, Colors::success());
         let tags = if challenge.tags.is_empty() {
             std::slice::from_ref(&challenge.subtitle)
         } else {
             challenge.tags
         };
         for tag in tags {
-            ui.add_space(4.0);
-            chip(
-                ui,
-                egui::RichText::new(*tag),
-                egui::Color32::from_rgb(22, 28, 38),
-                egui::Color32::from_rgb(160, 185, 220),
-            );
+            chip(ui, tag, Colors::accent_alt());
         }
     });
-
-    ui.add_space(10.0);
+    ui.add_space(14.0);
 
     if let ChallengeKind::Guided(guide) = &challenge.kind {
-        texto_codelab_con_codigo(ui, guide.intro, COLOR_TEXTO, syntax_set, theme);
+        texto_codelab_con_codigo(ui, guide.intro, text_color, &syntax_set, &theme);
         ui.add_space(14.0);
 
-        let mut parrafos = challenge.explanation.split("\n\n");
-        for (indice, step) in guide.steps.iter().enumerate() {
-            titulo_seccion(ui, step.heading, cyan);
-            ui.indent(("code_lab_step", challenge.title, indice), |ui| {
-                ui.add_space(4.0);
-                if let Some(parrafo) = parrafos.next() {
-                    texto_codelab_con_codigo(ui, parrafo, COLOR_TEXTO, syntax_set, theme);
-                }
+        let mut paragraphs = challenge.explanation.split("\n\n");
+        for step in guide.steps {
+            ui.label(
+                egui::RichText::new(step.heading)
+                    .size(TextSize::LEAD)
+                    .emphasis()
+                    .color(Colors::text_strong()),
+            );
+            ui.add_space(4.0);
+            if let Some(paragraph) = paragraphs.next() {
+                texto_codelab_con_codigo(ui, paragraph, text_color, &syntax_set, &theme);
+            }
+            if let Some(example) = step.example {
                 ui.add_space(6.0);
-                if let Some(example) = step.example {
-                    codigo_resaltado_bloque(ui, example, syntax_set, theme, "rs");
-                }
-                ui.add_space(12.0);
-            });
+                codigo_resaltado_bloque(ui, example, &syntax_set, &theme, "rs");
+            }
+            ui.add_space(14.0);
         }
     } else {
-        texto_codelab_con_codigo(ui, challenge.explanation, COLOR_TEXTO, syntax_set, theme);
+        texto_codelab_con_codigo(ui, challenge.explanation, text_color, &syntax_set, &theme);
+        ui.add_space(14.0);
     }
 
-    ui.add_space(14.0);
-    titulo_seccion(ui, "Tu práctica", orange);
-    ui.add_space(8.0);
-    texto_codelab_con_codigo(ui, challenge.task, COLOR_TEXTO, syntax_set, theme);
-    ui.add_space(12.0);
-    codigo_resaltado_bloque(ui, challenge.example, syntax_set, theme, "rs");
+    practice_box(ui, challenge, &syntax_set, &theme);
+
+    if !challenge.example.is_empty() {
+        ui.add_space(12.0);
+        codigo_resaltado_bloque(ui, challenge.example, &syntax_set, &theme, "rs");
+    }
+    if let Some(extra) = challenge.support.extra {
+        ui.add_space(14.0);
+        extra(ui, app);
+    }
+}
+
+/// Recuadro "Tu práctica" con la tarea y los criterios para superar el reto.
+fn practice_box(ui: &mut egui::Ui, challenge: &Challenge, syntax_set: &SyntaxSet, theme: &Theme) {
+    let accent = Colors::accent();
+    egui::Frame::new()
+        .fill(Colors::with_alpha(accent, 20))
+        .stroke(egui::Stroke::new(1.0, Colors::with_alpha(accent, 90)))
+        .corner_radius(egui::CornerRadius::same(10))
+        .inner_margin(egui::Margin::same(14))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(
+                egui::RichText::new("TU PRÁCTICA")
+                    .size(TextSize::CAPTION)
+                    .emphasis()
+                    .color(accent),
+            );
+            ui.add_space(6.0);
+            texto_codelab_con_codigo(ui, challenge.task, Colors::text(), syntax_set, theme);
+
+            if !challenge.support.criteria.is_empty() {
+                ui.add_space(10.0);
+                for criterion in challenge.support.criteria {
+                    criterion_row(ui, criterion);
+                }
+            }
+        });
+}
+
+/// Una casilla vacía con el criterio al lado.
+fn criterion_row(ui: &mut egui::Ui, text: &str) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 8.0;
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(16.0, 16.0), egui::Sense::hover());
+        ui.painter().rect_stroke(
+            rect,
+            egui::CornerRadius::same(4),
+            egui::Stroke::new(2.0, Colors::border_strong()),
+            egui::StrokeKind::Inside,
+        );
+        ui.label(
+            egui::RichText::new(text)
+                .size(TextSize::SMALL)
+                .color(Colors::text_muted()),
+        );
+    });
 }
 
 /// Etiqueta redondeada de una sola línea.
-fn chip(ui: &mut egui::Ui, text: egui::RichText, fill: egui::Color32, color: egui::Color32) {
+fn chip(ui: &mut egui::Ui, text: &str, color: egui::Color32) {
     egui::Frame::new()
-        .fill(fill)
-        .inner_margin(egui::Margin::symmetric(8, 2))
-        .corner_radius(egui::CornerRadius::same(10))
+        .fill(Colors::surface_alt())
+        .inner_margin(egui::Margin::symmetric(8, 3))
+        .corner_radius(egui::CornerRadius::same(6))
         .show(ui, |ui| {
-            ui.label(text.size(TextSize::CAPTION).color(color));
+            ui.label(
+                egui::RichText::new(text)
+                    .size(TextSize::CAPTION)
+                    .color(color),
+            );
         });
 }
 
 /// Renderiza una explicación del Code Lab y convierte los fragmentos entre
 /// backticks en chips de código inline. Así los términos Rust conservan el
 /// mismo borde, fondo y resaltado que el resto de la aplicación.
-fn texto_codelab_con_codigo(
+pub(super) fn texto_codelab_con_codigo(
     ui: &mut egui::Ui,
     texto: &str,
     text_col: egui::Color32,
@@ -172,7 +257,7 @@ fn texto_codelab_con_codigo(
                             egui::RichText::new(fragmento)
                                 .size(TextSize::BODY)
                                 .color(text_col)
-                                .line_height(Some(19.0)),
+                                .line_height(Some(21.0)),
                         )
                         .wrap_mode(egui::TextWrapMode::Wrap),
                     );

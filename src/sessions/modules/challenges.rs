@@ -1,6 +1,6 @@
 //! Retos del Code Lab de esta sesión.
 
-use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep};
+use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep, Support};
 
 pub const CHALLENGES: &[Challenge] = &[
     Challenge {
@@ -11,6 +11,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Añade el módulo al archivo del proyecto y utiliza su función mediante la ruta correspondiente.",
         example: "mod utilidades {\n    pub fn saludar() {\n        println!(\"Hola desde utilidades\");\n    }\n}\n\nutilidades::saludar();",
         tags: &["mod", "crate", "Module Tree"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a declarar módulos y a construir el árbol que organiza el código de tu crate.",
             steps: &[
@@ -37,6 +38,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Compara qué función puede llamarse desde fuera del módulo y qué función permanece privada.",
         example: "mod red {\n    pub fn conectar() {}\n    pub(crate) fn diagnostico() {}\n    fn secreto() {}\n}",
         tags: &["private", "pub", "pub(crate)"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás cómo Rust protege los ítems por defecto y cómo exponer únicamente lo que otros módulos necesitan.",
             steps: &[
@@ -63,6 +65,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Escribe una ruta completa y después crea un import con use para utilizar el mismo ítem de forma más clara.",
         example: "mod red {\n    pub fn conectar() {}\n}\n\nuse crate::red::conectar;\nconectar();",
         tags: &["crate::", "use", "as"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a recorrer el árbol de módulos mediante rutas y a simplificar su uso con imports.",
             steps: &[
@@ -93,6 +96,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Crea una entrada pública en la raíz y deja que la implementación permanezca dentro de un módulo interno.",
         example: "mod interno {\n    pub fn procesar() {}\n}\n\npub use interno::procesar;\n\nprocesar();",
         tags: &["pub use", "API", "Facade"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a ofrecer una API pública sencilla sin revelar la estructura interna de tu crate.",
             steps: &[
@@ -119,6 +123,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Abre el explorador del proyecto y relaciona cada declaración mod nombre; con el archivo que Rust busca dentro de src/.",
         example: "src/\n├── main.rs\n├── red.rs\n└── red/\n    └── http.rs",
         tags: &["src/", "main.rs", "mod.rs"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte relacionarás las declaraciones mod con los archivos y carpetas que Rust busca dentro de src/.",
             steps: &[
@@ -145,6 +150,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Responde correctamente las cinco preguntas para completar la sesión.",
         example: "",
         tags: &[],
+        support: Support::NONE,
         kind: ChallengeKind::Quiz,
     },
 ];

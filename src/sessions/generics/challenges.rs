@@ -1,6 +1,6 @@
 //! Retos del Code Lab de esta sesión.
 
-use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep};
+use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep, Support};
 
 pub const CHALLENGES: &[Challenge] = &[
 Challenge {
@@ -22,6 +22,7 @@ example: "fn identidad<T>(valor: T) -> T {
 let numero = identidad(5);
 let texto = identidad(\"Rust\");",
 tags: &["<T>", "Function", "Type"],
+support: Support::NONE,
 kind: ChallengeKind::Guided(Guide { intro: "En esta parte aprenderás a crear una función que pueda utilizarse con distintos tipos mediante un parámetro de tipo.", steps: &[GuideStep { heading: "1. Parámetro de tipo", example: Some("fn identidad<T>(valor: T) -> T {\n    valor\n}") },
 GuideStep { heading: "2. Entrada y salida", example: Some("fn identidad<T>(valor: T) -> T {\n    valor\n}") },
 GuideStep { heading: "3. Llamada concreta", example: Some("let numero = identidad(5);") },
@@ -46,6 +47,7 @@ example: "struct Caja<T> {
 let numero = Caja { valor: 10 };
 let texto = Caja { valor: \"Rust\" };",
 tags: &["Struct<T>", "Field", "Instance"],
+support: Support::NONE,
 kind: ChallengeKind::Guided(Guide { intro: "En esta parte aprenderás a declarar una Struct adaptable y a crear instancias concretas con distintos tipos.", steps: &[GuideStep { heading: "1. Declarar Struct<T>", example: Some("struct Caja<T> {\n    valor: T,\n}") },
 GuideStep { heading: "2. Campo adaptable", example: Some("struct Caja<T> {\n    valor: T,\n}") },
 GuideStep { heading: "3. Crear instancias", example: Some("let numero = Caja { valor: 10 };\nlet texto = Caja { valor: \"Rust\" };") },
@@ -79,6 +81,7 @@ fn mostrar(item: impl Describible) {
     item.describir();
 }",
 tags: &["impl Trait", "Behavior", "Parameter"],
+support: Support::NONE,
 kind: ChallengeKind::Guided(Guide { intro: "En esta parte aprenderás una forma breve de recibir un valor que cumple un comportamiento conocido.", steps: &[GuideStep { heading: "1. Trait como contrato", example: Some("trait Describible {\n    fn describir(&self);\n}") },
 GuideStep { heading: "2. Implementar comportamiento", example: Some("impl Describible for Mensaje {\n    fn describir(&self) {\n        println!(\"Mensaje\");\n    }\n}") },
 GuideStep { heading: "3. Parámetro impl Trait", example: Some("fn mostrar(item: impl Describible) {\n    item.describir();\n}") },
@@ -101,6 +104,7 @@ example: "fn identidad<T>(valor: T) -> T {
 let numero = identidad(5);
 let texto = identidad(\"Rust\");",
 tags: &["Inference", "<T>", "Concrete Type"],
+support: Support::NONE,
 kind: ChallengeKind::Guided(Guide { intro: "En esta parte aprenderás cómo Rust deduce el tipo concreto de una llamada genérica cuando la información es suficiente.", steps: &[GuideStep { heading: "1. Tipo temporal", example: Some("fn identidad<T>(valor: T) -> T {\n    valor\n}") },
 GuideStep { heading: "2. Inferir la llamada", example: Some("let numero = identidad(5);") },
 GuideStep { heading: "3. Mismo código, otro tipo", example: Some("let numero = identidad(5);\nlet texto = identidad(\"Rust\");") }] }),
@@ -113,6 +117,7 @@ explanation: "Esta evaluación repasa funciones genéricas, `Structs` genéricas
 task: "Responde correctamente las cinco preguntas para completar la sesión.",
 example: "",
 tags: &[],
+support: Support::NONE,
 kind: ChallengeKind::Quiz,
 }
 ];

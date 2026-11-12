@@ -1,25 +1,50 @@
 //! Code Lab: el banco de prácticas que comparten todas las sesiones.
 //!
-//! [`CodeLab`] guarda el progreso de una sesión y dibuja el shell (editor,
-//! terminal y panel lateral). Los retos se describen como datos con
-//! [`Challenge`].
+//! [`CodeLab`] guarda el progreso de una sesión y dibuja el shell: encabezado,
+//! lista de retos, editor, salida y panel del reto. Los retos se describen como
+//! datos con [`Challenge`]; una sesión nunca dibuja el shell por su cuenta.
 
 pub mod challenge;
-pub mod drawer;
+mod editor;
+mod header;
+mod output;
 pub mod shell;
-pub mod toolbar;
+mod side_panel;
+mod steps;
+
+use std::collections::BTreeSet;
 
 use eframe::egui;
 
 use crate::app::AppContext;
 
-pub use challenge::{Challenge, ChallengeKind, Guide, GuideStep, show_challenge};
-use shell::{CodeLabConfig, mostrar_code_lab_shell};
+pub use challenge::{Challenge, ChallengeKind, Guide, GuideStep, Support, show_challenge};
+
+/// Pestaña activa del panel derecho.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SideTab {
+    #[default]
+    Statement,
+    Hints,
+    Solution,
+}
+
+/// Datos de un reto que necesita el shell, sin importar de dónde vengan.
+pub(crate) struct StepInfo {
+    pub title: String,
+    pub quiz: bool,
+    pub support: Support,
+}
 
 /// Progreso de una sesión dentro de su Code Lab.
 #[derive(Debug, Default)]
 pub struct CodeLab {
-    step: usize,
+    pub(crate) step: usize,
+    /// Retos ya superados (por ahora solo durante la sesión de uso).
+    pub(crate) done: BTreeSet<usize>,
+    pub(crate) tab: SideTab,
+    /// Pistas del reto actual que el estudiante ya ha pedido.
+    pub(crate) hints_shown: usize,
 }
 
 impl CodeLab {
@@ -44,19 +69,29 @@ impl CodeLab {
         challenges: &[Challenge],
         quiz: impl FnOnce(&mut egui::Ui, &mut AppContext, egui::Color32),
     ) {
-        self.show_custom(
+        let steps: Vec<StepInfo> = challenges
+            .iter()
+            .map(|challenge| StepInfo {
+                title: challenge.title.to_owned(),
+                quiz: matches!(challenge.kind, ChallengeKind::Quiz),
+                support: challenge.support,
+            })
+            .collect();
+        let total = challenges.len();
+
+        self.show_steps(
             ui,
             app,
             key,
-            challenges.len(),
-            |ui, app, step, orange, cyan| {
+            &steps,
+            |ui, app, step, accent, _accent_alt| {
                 let Some(challenge) = challenges.get(step) else {
                     return;
                 };
                 match challenge.kind {
-                    ChallengeKind::Quiz => quiz(ui, app, orange),
+                    ChallengeKind::Quiz => quiz(ui, app, accent),
                     ChallengeKind::Practice | ChallengeKind::Guided(_) => {
-                        show_challenge(ui, app, step + 1, challenge, orange, cyan);
+                        show_challenge(ui, app, step + 1, total, challenge);
                     }
                 }
             },
@@ -64,7 +99,7 @@ impl CodeLab {
     }
 
     /// Dibuja el shell y deja que la sesión pinte las instrucciones del reto
-    /// `step`. Los dos colores son los acentos naranja y cian del shell.
+    /// `step`. Los dos colores son el acento principal y el secundario.
     pub fn show_custom(
         &mut self,
         ui: &mut egui::Ui,
@@ -73,48 +108,61 @@ impl CodeLab {
         total: usize,
         content: impl FnOnce(&mut egui::Ui, &mut AppContext, usize, egui::Color32, egui::Color32),
     ) {
-        let step = self.step.min(total.saturating_sub(1));
-        let outcome = mostrar_code_lab_shell(
-            ui,
-            app,
-            CodeLabConfig {
-                key,
-                drawer_open: app.ui.mostrar_explorer_drawer,
-                drawer_tab: app.ui.codelab_drawer_tab,
-                output_open: app.ui.mostrar_console_drawer,
-                navigation_step: step,
-                navigation_total: total,
-            },
-            |ui, app, orange, cyan| content(ui, app, step, orange, cyan),
-        );
-
-        app.ui.mostrar_explorer_drawer = outcome.drawer_open;
-        app.ui.codelab_drawer_tab = outcome.drawer_tab;
-        app.ui.mostrar_console_drawer = outcome.output_open;
-        self.step = next_step(step, outcome.navigation_delta, total);
+        let steps: Vec<StepInfo> = (1..=total)
+            .map(|number| StepInfo {
+                title: format!("Reto {number}"),
+                quiz: false,
+                support: Support::NONE,
+            })
+            .collect();
+        self.show_steps(ui, app, key, &steps, content);
     }
-}
 
-/// Reto resultante de aplicar un desplazamiento de `delta` sobre `step`.
-fn next_step(step: usize, delta: i8, total: usize) -> usize {
-    let last = total.saturating_sub(1);
-    match delta {
-        -1 => step.saturating_sub(1),
-        1 => step.saturating_add(1).min(last),
-        _ => step.min(last),
+    fn show_steps(
+        &mut self,
+        ui: &mut egui::Ui,
+        app: &mut AppContext,
+        key: &'static str,
+        steps: &[StepInfo],
+        content: impl FnOnce(&mut egui::Ui, &mut AppContext, usize, egui::Color32, egui::Color32),
+    ) {
+        self.step = self.step.min(steps.len().saturating_sub(1));
+        let before = self.step;
+
+        shell::mostrar_code_lab_shell(ui, app, self, key, steps, |ui, app, step| {
+            content(
+                ui,
+                app,
+                step,
+                crate::ui::Colors::accent(),
+                crate::ui::Colors::accent_alt(),
+            );
+        });
+
+        if self.step != before {
+            self.go_to(self.step);
+        }
+    }
+
+    /// Cambia de reto y deja el panel derecho como al abrir uno nuevo.
+    pub(crate) fn go_to(&mut self, step: usize) {
+        self.step = step;
+        self.tab = SideTab::Statement;
+        self.hints_shown = 0;
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::next_step;
+    use super::CodeLab;
 
     #[test]
-    fn navigation_stays_within_bounds() {
-        assert_eq!(next_step(0, -1, 3), 0);
-        assert_eq!(next_step(0, 1, 3), 1);
-        assert_eq!(next_step(2, 1, 3), 2);
-        assert_eq!(next_step(5, 0, 3), 2);
-        assert_eq!(next_step(0, 1, 0), 0);
+    fn changing_step_resets_the_side_panel() {
+        let mut lab = CodeLab {
+            hints_shown: 2,
+            ..CodeLab::default()
+        };
+        lab.go_to(3);
+        assert_eq!((lab.step, lab.hints_shown), (3, 0));
     }
 }

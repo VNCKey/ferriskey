@@ -8,6 +8,10 @@ pub struct UiState {
     pub ruta_actual: Route,
     /// La sesión activa está mostrando su Code Lab (lo actualiza el shell en cada frame).
     pub in_code_lab: bool,
+    /// Número y nombre de la sesión abierta (lo actualiza el shell en cada frame).
+    pub sesion_actual: Option<(usize, &'static str)>,
+    /// El Code Lab pidió volver a la teoría de su sesión.
+    pub volver_a_teoria: bool,
     /// Modo de apariencia elegido; el shell lo aplica al dibujar.
     pub theme: ThemeMode,
     pub mostrar_sidebar: bool,
@@ -34,6 +38,8 @@ impl Default for UiState {
         Self {
             ruta_actual: Route::Landing,
             in_code_lab: false,
+            sesion_actual: None,
+            volver_a_teoria: false,
             theme: ThemeMode::default(),
             mostrar_sidebar: true,
             mostrar_nav_superior: true,
@@ -41,7 +47,7 @@ impl Default for UiState {
             tutorial_time: 0.0,
             anim_trigger: 0.0,
             show_code_modal: None,
-            mostrar_explorer_drawer: false,
+            mostrar_explorer_drawer: true,
             mostrar_console_drawer: false,
             show_cargo_output_modal: Arc::new(AtomicBool::new(false)),
             show_rustc_compilador_modal: false,

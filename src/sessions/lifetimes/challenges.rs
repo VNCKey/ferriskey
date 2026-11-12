@@ -1,6 +1,6 @@
 //! Retos del Code Lab de esta sesión.
 
-use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep};
+use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep, Support};
 
 pub const CHALLENGES: &[Challenge] = &[
     Challenge {
@@ -17,6 +17,7 @@ pub const CHALLENGES: &[Challenge] = &[
 
 // referencia ya no puede utilizarse aquí",
         tags: &["Reference", "Scope", "Valid"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás por qué una Reference no puede sobrevivir al valor que presta.",
             steps: &[
@@ -45,6 +46,7 @@ pub const CHALLENGES: &[Challenge] = &[
     if x.len() > y.len() { x } else { y }
 }",
         tags: &["'a", "Input", "Output"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a relacionar las References de entrada con la Reference que devuelve una Function.",
             steps: &[
@@ -79,6 +81,7 @@ fn primera_palabra(texto: &str) -> &str {
     texto.split(' ').next().unwrap_or(texto)
 }",
         tags: &["Elision", "Reference", "Rules"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás cuándo Rust puede escribir los Lifetimes automáticamente.",
             steps: &[
@@ -115,6 +118,7 @@ impl<'a> Extracto<'a> {
     }
 }",
         tags: &["Struct<'a>", "Borrowing", "Scope"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a guardar una Reference dentro de una Struct sin superar la vida del dato original.",
             steps: &[
@@ -147,6 +151,7 @@ impl<'a> Extracto<'a> {
 let local = String::from(\"texto\");
 let prestado: &str = &local;",
         tags: &["'static", "Literal", "Program"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás qué significa que una Reference sea válida durante todo el programa.",
             steps: &[
@@ -175,6 +180,7 @@ let prestado: &str = &local;",
         task: "Responde correctamente las cinco preguntas para completar la sesión.",
         example: "",
         tags: &[],
+        support: Support::NONE,
         kind: ChallengeKind::Quiz,
     },
 ];

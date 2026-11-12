@@ -1,6 +1,6 @@
 //! Retos del Code Lab de esta sesión.
 
-use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep};
+use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep, Support};
 
 pub const CHALLENGES: &[Challenge] = &[
 Challenge {
@@ -21,6 +21,7 @@ for numero in numeros.iter_mut() {
     *numero *= 2;
 }",
 tags: &[".iter()", ".iter_mut()", ".into_iter()"],
+support: Support::NONE,
 kind: ChallengeKind::Guided(Guide { intro: "En esta parte aprenderás a elegir entre prestar referencias, modificar elementos o consumir una colección completa.", steps: &[GuideStep { heading: "1. iter", example: Some("let valores = vec![1, 2, 3];\nfor valor in valores.iter() {\n    let _ = valor;\n}") },
 GuideStep { heading: "2. iter_mut", example: Some("let mut valores = vec![1, 2, 3];\nfor valor in valores.iter_mut() {\n    *valor *= 2;\n}") },
 GuideStep { heading: "3. into_iter", example: Some("let valores = vec![1, 2, 3];\nfor valor in valores.into_iter() {\n    let _ = valor;\n}") }] }),
@@ -38,6 +39,7 @@ let resultado: Vec<i32> = datos
     .map(|&numero| numero * 10)
     .collect();",
 tags: &[".filter()", ".map()", "Lazy"],
+support: Support::NONE,
 kind: ChallengeKind::Guided(Guide { intro: "En esta parte aprenderás a construir transformaciones encadenadas que esperan a un consumidor para ejecutarse.", steps: &[GuideStep { heading: "1. filter", example: Some("let pares = datos.iter().filter(|n| **n % 2 == 0);") },
 GuideStep { heading: "2. map", example: Some("let dobles = datos.iter().map(|n| n * 2);") },
 GuideStep { heading: "3. Lazy Evaluation", example: Some("let resultado: Vec<_> = datos.iter().map(|n| n * 2).collect();") }] }),
@@ -56,6 +58,7 @@ let dobles: Vec<i32> = numeros
     .map(|numero| numero * 2)
     .collect();",
 tags: &[".collect()", ".sum()", ".find()"],
+support: Support::NONE,
 kind: ChallengeKind::Guided(Guide { intro: "En esta parte aprenderás a convertir un pipeline en un resultado final mediante consumidores como collect, sum y find.", steps: &[GuideStep { heading: "1. collect", example: Some("let valores: Vec<_> = datos.iter().collect();") },
 GuideStep { heading: "2. sum", example: Some("let total: i32 = datos.iter().sum();") },
 GuideStep { heading: "3. find", example: Some("let encontrado = datos.iter().find(|n| **n > 5);") }] }),
@@ -73,6 +76,7 @@ let unicos = nombres
     .into_iter()
     .collect::<HashSet<_>>();",
 tags: &["collect::<T>()", "HashSet", "Type"],
+support: Support::NONE,
 kind: ChallengeKind::Guided(Guide { intro: "En esta parte aprenderás a indicar qué colección debe construir collect y cómo utilizar Turbofish para aclarar el tipo.", steps: &[GuideStep { heading: "1. Tipo de salida", example: Some("let valores: Vec<i32> = datos.iter().copied().collect();") },
 GuideStep { heading: "2. Turbofish", example: Some("let valores = datos.iter().copied().collect::<Vec<_>>();") }] }),
 },
@@ -84,6 +88,7 @@ explanation: "Esta evaluación repasa los modos de iteración, los adaptadores p
 task: "Responde correctamente las cinco preguntas para completar la sesión.",
 example: "",
 tags: &[],
+support: Support::NONE,
 kind: ChallengeKind::Quiz,
 }
 ];

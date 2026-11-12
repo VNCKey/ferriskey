@@ -1,6 +1,6 @@
 //! Retos del Code Lab de esta sesión.
 
-use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep};
+use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep, Support};
 
 pub const CHALLENGES: &[Challenge] = &[
     Challenge {
@@ -15,6 +15,7 @@ pub const CHALLENGES: &[Challenge] = &[
 └── bin/
     └── cli.rs",
         tags: &["src/", "lib.rs", "bin/"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a reconocer la estructura convencional de un Package de Cargo.",
             steps: &[
@@ -48,6 +49,7 @@ fn habilitar_json() {
     // Funcionalidad opcional
 }",
         tags: &["[features]", "cfg", "optional"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a activar código opcional durante la compilación mediante Features.",
             steps: &[
@@ -79,6 +81,7 @@ members = [
     \"crates/api\",
 ]",
         tags: &["[workspace]", "members", "resolver"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a agrupar varios paquetes bajo un Workspace común.",
             steps: &[
@@ -106,6 +109,7 @@ members = [
         example: "[dependencies]
 dominio = { path = \"../dominio\" }",
         tags: &["path", "crate", "API"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a conectar dos crates propios mediante una dependencia path.",
             steps: &[
@@ -132,6 +136,7 @@ dominio = { path = \"../dominio\" }",
         task: "Responde correctamente las cinco preguntas para completar la sesión.",
         example: "",
         tags: &[],
+        support: Support::NONE,
         kind: ChallengeKind::Quiz,
     },
 ];

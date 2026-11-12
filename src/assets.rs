@@ -16,29 +16,18 @@ pub mod icons {
         egui::include_image!("../assets/icons/close-bold-svgrepo-com.svg");
     pub const CLOSE_CIRCLE: ImageSource<'static> =
         egui::include_image!("../assets/icons/close-circle-svgrepo-com.svg");
-    pub const COFFEE: ImageSource<'static> =
-        egui::include_image!("../assets/icons/coffee-svgrepo-com.svg");
     pub const COPY: ImageSource<'static> =
         egui::include_image!("../assets/icons/copy-svgrepo-com.svg");
-    pub const COPY_DOCUMENT: ImageSource<'static> =
-        egui::include_image!("../assets/icons/copy-document-svgrepo-com.svg");
-    pub const DESIGN_DISTRIBUTION_OF_ELEMENTS_OF_AN_ARTICLE: ImageSource<'static> = egui::include_image!(
-        "../assets/icons/design-distribution-of-elements-of-an-article-svgrepo-com.svg"
-    );
     pub const DOWNLOAD: ImageSource<'static> =
         egui::include_image!("../assets/icons/download-svgrepo-com.svg");
     pub const FILE: ImageSource<'static> =
         egui::include_image!("../assets/icons/file-svgrepo-com.svg");
-    pub const FLAG_PIN_NAVIGATION_DIRECTION: ImageSource<'static> =
-        egui::include_image!("../assets/icons/flag-pin-navigation-direction-svgrepo-com.svg");
     pub const FOLDER_OFF: ImageSource<'static> =
         egui::include_image!("../assets/icons/folder-off-svgrepo-com.svg");
     pub const LAYOUT_TOP: ImageSource<'static> =
         egui::include_image!("../assets/icons/layout-top.svg");
     pub const MONITOR_CODE_LINE: ImageSource<'static> =
         egui::include_image!("../assets/icons/monitor-code-line.svg");
-    pub const PLAY: ImageSource<'static> =
-        egui::include_image!("../assets/icons/play-svgrepo-com.svg");
     pub const SEARCH_ALT_2: ImageSource<'static> =
         egui::include_image!("../assets/icons/search-alt-2-svgrepo-com.svg");
     pub const SEMI_SELECT: ImageSource<'static> =

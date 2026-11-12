@@ -1,6 +1,6 @@
 //! Retos del Code Lab de esta sesión.
 
-use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep};
+use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep, Support};
 
 pub const CHALLENGES: &[Challenge] = &[
     Challenge {
@@ -11,6 +11,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Añade este fragmento al archivo del proyecto y observa que las dos variables siguen disponibles después de copiarse.",
         example: "let x = 42;\nlet y = x; // Copy: x sigue siendo válido\n\nprintln!(\"x = {x}\");\nprintln!(\"y = {y}\");",
         tags: &["Stack", "Copy"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás cómo Rust organiza valores simples en el Stack y qué ocurre cuando un valor puede copiarse automáticamente.",
             steps: &[
@@ -33,6 +34,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Añade el fragmento al archivo del proyecto. Observa cómo String puede crecer y cómo el valor pasa a 'movido' sin volver a utilizar 'texto'.",
         example: "let mut texto = String::from(\"Rust\");\ntexto.push_str(\" en el Heap\");\n\nlet movido = texto; // Move: el valor pasa a movido\nprintln!(\"{movido}\");",
         tags: &["String", "Heap", "Move"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte conocerás String, la memoria dinámica del Heap y el momento en que un valor pasa a otra variable mediante Move Semantics.",
             steps: &[
@@ -59,6 +61,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Añade el fragmento y observa cómo una variable recibe la responsabilidad del valor. Después identifica qué ocurre cuando el propietario sale de su Scope.",
         example: "let original = String::from(\"Rust\");\nlet propietario = original;\n\nprintln!(\"{propietario}\");",
         tags: &["Ownership", "Scope"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás cómo Rust determina quién es responsable de cada valor y cuándo termina esa responsabilidad.",
             steps: &[
@@ -89,6 +92,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Añade el fragmento y observa cómo se pueden realizar lecturas compartidas y después una modificación exclusiva, respetando el orden de los accesos.",
         example: "let mut texto = String::from(\"Rust\");\n\n{\n    let lectura_a = &texto;\n    let lectura_b = &texto;\n    println!(\"{lectura_a} y {lectura_b}\");\n}\n\nlet escritura = &mut texto;\nescritura.push_str(\" seguro\");\nprintln!(\"{escritura}\");",
         tags: &["Borrowing", "&", "&mut"],
+        support: Support::NONE,
         kind: ChallengeKind::Guided(Guide {
             intro: "En esta parte aprenderás a utilizar un valor mediante una Reference sin tomar su Ownership.",
             steps: &[
@@ -125,6 +129,7 @@ pub const CHALLENGES: &[Challenge] = &[
         task: "Llama a la función 'procesar_slice' pasando tanto un String como un literal &str.",
         example: "fn procesar_slice(slice: &str) {\n    println!(\"Contenido: '{}' | Longitud: {} bytes\", slice, slice.len());\n}\n\nfn main() {\n    let texto_heap: String = String::from(\"FerrisPE Desktop\");\n    let texto_literal: &str = \"Hola Rust\";\n    procesar_slice(&texto_heap);\n    procesar_slice(texto_literal);\n}",
         tags: &[],
+        support: Support::NONE,
         kind: ChallengeKind::Practice,
     },
 ];
