@@ -144,6 +144,16 @@ fn capturas_configuracion() {
     );
 }
 
+/// Progreso de ejemplo: una sesión terminada y otra a medias.
+fn con_progreso(app: &mut App) {
+    for reto in 0..6 {
+        app.ctx.progress.mark_done("foundations", reto, 6);
+    }
+    for reto in 0..3 {
+        app.ctx.progress.mark_done("concepts", reto, 8);
+    }
+}
+
 #[test]
 #[ignore = "genera imágenes en target/capturas: cargo test capturas -- --ignored"]
 fn capturas() {
@@ -154,6 +164,21 @@ fn capturas() {
         egui::vec2(800.0, 600.0),
         Route::Landing,
         None,
+    );
+    capturar_con(
+        "01_portada_progreso",
+        normal,
+        Route::Landing,
+        None,
+        &con_progreso,
+    );
+    capturar_con("20_panel", normal, Route::Panel, None, &con_progreso);
+    capturar_con(
+        "20_panel_pequeno",
+        egui::vec2(800.0, 600.0),
+        Route::Panel,
+        None,
+        &con_progreso,
     );
     capturar("02_foundations", normal, sesion(foundations::ID), Some(0));
     capturar(

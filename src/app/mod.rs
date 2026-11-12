@@ -5,6 +5,7 @@ pub mod context;
 pub mod landing;
 pub mod layout;
 pub mod modals;
+pub mod panel;
 pub mod router;
 #[cfg(test)]
 mod screenshots;
@@ -66,7 +67,7 @@ impl App {
             sidebar::show(ui, app, sessions.entries());
         }
 
-        let curso: Vec<_> = if route == Route::Landing {
+        let curso: Vec<_> = if matches!(route, Route::Landing | Route::Panel) {
             sessions.entries().collect()
         } else {
             Vec::new()
@@ -98,6 +99,7 @@ impl App {
 
         central_panel(route, app.ui.in_code_lab, dark_zone).show(ui, |ui| match route {
             Route::Landing => accion_portada = landing::mostrar_landing_page(ui, app, &curso),
+            Route::Panel => accion_portada = panel::mostrar(ui, app, &curso),
             Route::ComingSoon => coming_soon::mostrar_proximamente(ui),
             Route::Session(_) => {
                 if let Some(session) = session {
@@ -267,7 +269,7 @@ mod tests {
     #[test]
     fn landing_and_coming_soon_render() {
         let (ctx, mut app) = headless();
-        for route in [Route::Landing, Route::ComingSoon] {
+        for route in [Route::Landing, Route::Panel, Route::ComingSoon] {
             app.ctx.ui.ruta_actual = route;
             frame(&ctx, &mut app);
             frame(&ctx, &mut app);
@@ -320,6 +322,30 @@ mod tests {
                 })
             })
             .collect()
+    }
+
+    /// La portada y el panel (con progreso) no cortan texto ni en la ventana
+    /// más pequeña ni en una grande.
+    #[test]
+    fn landing_and_panel_do_not_clip_text() {
+        let (ctx, mut app) = headless();
+        app.ctx.progress.mark_done("foundations", 0, 6);
+        app.ctx.progress.mark_done("concepts", 0, 8);
+
+        let mut hallazgos = Vec::new();
+        for route in [Route::Landing, Route::Panel] {
+            app.ctx.ui.ruta_actual = route;
+            for size in [egui::vec2(800.0, 600.0), egui::vec2(1440.0, 900.0)] {
+                // El primer frame fija el tamaño; el segundo ya es el estable.
+                textos_cortados(&ctx, &mut app, size);
+                hallazgos.extend(
+                    textos_cortados(&ctx, &mut app, size)
+                        .into_iter()
+                        .map(|texto| format!("{route:?} {}x{}: {texto}", size.x, size.y)),
+                );
+            }
+        }
+        assert!(hallazgos.is_empty(), "{}", hallazgos.join("\n"));
     }
 
     /// Recorre todas las pestañas de todas las sesiones a cada tamaño y

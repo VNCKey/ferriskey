@@ -152,11 +152,16 @@ pub fn current() -> &'static Palette {
     }
 }
 
+/// Nombre del tema de resaltado del modo oscuro (Brasa), sea cual sea el modo activo.
+pub fn syntax_theme_dark() -> &'static str {
+    "brasa"
+}
+
 /// Nombre del tema de resaltado de syntect (de los que trae por defecto)
 /// que corresponde a la paleta activa.
 pub fn syntax_theme() -> &'static str {
     if current().is_dark {
-        "brasa"
+        syntax_theme_dark()
     } else {
         "base16-ocean.light"
     }

@@ -80,15 +80,6 @@ fn fuente_relleno(principal: bool) -> egui::FontId {
     egui::FontId::new(super::TextSize::BODY, familia)
 }
 
-/// Ancho que ocupará [`btn_primary`] (`principal`) o [`btn_secondary`] con
-/// `text`. Sirve para centrar una fila de botones.
-pub fn filled_button_width(ui: &egui::Ui, text: &str, principal: bool) -> f32 {
-    let galley =
-        ui.painter()
-            .layout_no_wrap(text.to_owned(), fuente_relleno(principal), Colors::text());
-    galley.size().x + RELLENO_PADDING_X * 2.0
-}
-
 /// Botón de 40 px de alto con fondo de color y texto en peso Medium o Bold.
 fn boton_relleno(
     ui: &mut egui::Ui,

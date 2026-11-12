@@ -94,6 +94,16 @@ pub fn show(ui: &mut egui::Ui, app: &mut AppContext, entries: impl Iterator<Item
                             .auto_shrink([false, false])
                             .show(ui, |ui| {
                                 ui.spacing_mut().item_spacing.y = 1.0;
+                                if nav_item_sidebar(
+                                    ui,
+                                    None,
+                                    "Mi progreso",
+                                    app.ui.ruta_actual == Route::Panel,
+                                )
+                                .clicked()
+                                {
+                                    app.ui.ruta_actual = Route::Panel;
+                                }
                                 let mut etapa = None;
                                 for entry in entries {
                                     if etapa != Some(entry.level) {
@@ -231,7 +241,18 @@ fn rail(ui: &mut egui::Ui, app: &mut AppContext, entries: impl Iterator<Item = C
                 if logo.clicked() {
                     app.ui.ruta_actual = Route::Landing;
                 }
-                ui.add_space(12.0);
+                ui.add_space(8.0);
+                if rail_icon(
+                    ui,
+                    RailIcon::Image(crate::assets::icons::LAYOUT_TOP),
+                    app.ui.ruta_actual == Route::Panel,
+                    "Mi progreso",
+                )
+                .clicked()
+                {
+                    app.ui.ruta_actual = Route::Panel;
+                }
+                ui.add_space(6.0);
 
                 let utilities_height = 3.0 * 36.0 + 12.0;
                 let list_height = (ui.available_height() - utilities_height).max(0.0);

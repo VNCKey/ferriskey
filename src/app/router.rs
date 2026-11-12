@@ -8,6 +8,8 @@ pub enum Route {
     /// Pantalla de bienvenida.
     #[default]
     Landing,
+    /// Resumen del progreso y acceso rápido para seguir.
+    Panel,
     /// Una sesión del curso, identificada por su [`SessionId`].
     Session(SessionId),
     /// Contenido que todavía no forma parte del curso.
@@ -19,7 +21,7 @@ impl Route {
     pub fn session(self) -> Option<SessionId> {
         match self {
             Self::Session(id) => Some(id),
-            Self::Landing | Self::ComingSoon => None,
+            Self::Landing | Self::Panel | Self::ComingSoon => None,
         }
     }
 }

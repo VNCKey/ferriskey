@@ -35,6 +35,19 @@ impl Progress {
             .is_some_and(|&total| total > 0 && self.done_count(session) >= total)
     }
 
+    /// Número de retos de una sesión, conocido en cuanto se supera el primero.
+    pub fn total_of(&self, session: &str) -> Option<usize> {
+        self.totals.get(session).copied()
+    }
+
+    /// La sesión por la que seguir, entre las dadas en el orden del curso: la
+    /// primera empezada y sin terminar o, si no hay, la primera sin terminar.
+    pub fn next_session<'a>(&self, ids: impl Iterator<Item = &'a str> + Clone) -> Option<&'a str> {
+        ids.clone()
+            .find(|id| self.done_count(id) > 0 && !self.is_finished(id))
+            .or_else(|| ids.clone().find(|id| !self.is_finished(id)))
+    }
+
     /// Retos superados en todo el curso.
     pub fn total_done(&self) -> usize {
         self.done.values().map(BTreeSet::len).sum()
@@ -100,6 +113,24 @@ mod tests {
         progress.reset();
         assert_eq!(progress.total_done(), 0);
         assert!(!progress.is_finished("traits"));
+    }
+
+    #[test]
+    fn the_next_session_is_the_one_in_progress_or_the_first_unfinished() {
+        let ids = ["a", "b", "c"];
+        let mut progress = Progress::default();
+        assert_eq!(progress.next_session(ids.iter().copied()), Some("a"));
+
+        progress.mark_done("a", 0, 1); // a terminada
+        assert_eq!(progress.next_session(ids.iter().copied()), Some("b"));
+
+        progress.mark_done("c", 0, 2); // c empezada: gana a b, que no se ha tocado
+        assert_eq!(progress.next_session(ids.iter().copied()), Some("c"));
+        assert_eq!(progress.total_of("c"), Some(2));
+
+        progress.mark_done("b", 0, 1);
+        progress.mark_done("c", 1, 2);
+        assert_eq!(progress.next_session(ids.iter().copied()), None);
     }
 
     #[test]

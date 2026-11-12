@@ -12,7 +12,7 @@ src/
 ├── app/         shell de la aplicación
 │   ├── mod.rs        `App`: une el contexto con el registro de sesiones
 │   ├── context.rs    `AppContext`: estado compartido
-│   ├── router.rs     `Route { Landing, Session(SessionId), ComingSoon }`
+│   ├── router.rs     `Route { Landing, Panel, Session(SessionId), ComingSoon }`
 │   ├── shortcuts.rs  atajos de teclado globales
 │   ├── state/        piezas de `AppContext` (ui, proyecto, editor, terminal, búferes)
 │   ├── layout/       barra lateral, barra superior y barra de estado

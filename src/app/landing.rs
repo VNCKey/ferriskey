@@ -1,25 +1,39 @@
-//! Portada: presentación del curso, acceso rápido y temario por niveles.
+//! Portada: presentación del curso y la ruta de las 18 sesiones.
 //!
 //! Sigue el modo claro/oscuro como el resto de la app. El fondo es un campo de
-//! estrellas animado con un halo del color de acento detrás del título.
+//! estrellas animado con un halo del color de acento detrás del título. A la
+//! derecha del título hay una ventana de la app (siempre oscura) y debajo, la
+//! ruta con un nodo por sesión: verde las terminadas, naranja por donde seguir.
 
 use crate::app::AppContext;
+use crate::app::router::Route;
 use crate::core::preferences::ThemeMode;
-use crate::sessions::{CourseEntry, Level, SessionId, foundations};
-use crate::ui::button::{btn_primary, btn_secondary, filled_button_width};
-use crate::ui::{Colors, RichTextExt, TextSize};
+use crate::sessions::{CourseEntry, Level, SessionId};
+use crate::ui::button::{btn_primary, btn_secondary};
+use crate::ui::{Colors, RichTextExt, TextSize, fonts, palette};
 use eframe::egui::{self, Align, Layout, Rect, Sense, UiBuilder, pos2, vec2};
 
 /// Ancho máximo del contenido de la portada.
 const MAX_WIDTH: f32 = 1120.0;
 /// Ancho máximo de la descripción, para que no pase de ~75 caracteres por línea.
-const MAX_DESCRIPTION_WIDTH: f32 = 620.0;
-/// Por debajo de este ancho, las tarjetas de nivel se apilan.
-const STACK_BELOW: f32 = 760.0;
+const MAX_DESCRIPTION_WIDTH: f32 = 470.0;
+/// Por debajo de este ancho, la ventana de la app pasa debajo del titular.
+const SIDE_BY_SIDE_FROM: f32 = 860.0;
 /// Por debajo de este ancho, el título usa un paso menor de la escala.
 const COMPACT_TITLE_BELOW: f32 = 960.0;
+/// Por debajo de este ancho, la ruta se parte en dos filas.
+const ROUTE_ONE_ROW_FROM: f32 = 640.0;
+/// Radio de cada nodo de la ruta.
+const NODE_RADIUS: f32 = 17.0;
 
 const REPO_URL: &str = "https://github.com/VNCKey/ferriskey";
+
+/// Código de la ventana de demostración.
+const DEMO_CODE: &str = "// Imprime ¡Hola, FerrisPE!
+fn main() {
+    println!(\"¡Hola, FerrisPE!\");
+}
+";
 
 /// Lo que el usuario eligió en la portada. Lo resuelve el shell, que es quien
 /// tiene acceso a las sesiones.
@@ -31,8 +45,14 @@ pub enum Accion {
     AbrirCodeLab(SessionId),
 }
 
-/// Clave donde la portada deja las sesiones terminadas para sus piezas.
-const TERMINADAS_ID: &str = "portada_sesiones_terminadas";
+/// La sesión por la que seguir: la empezada y sin terminar o, si no hay, la
+/// primera pendiente. `None` si el estudiante terminó todo el curso.
+pub(crate) fn siguiente_sesion(app: &AppContext, curso: &[CourseEntry]) -> Option<CourseEntry> {
+    let id = app
+        .progress
+        .next_session(curso.iter().map(|entry| entry.meta.id.0))?;
+    curso.iter().find(|entry| entry.meta.id.0 == id).copied()
+}
 
 pub fn mostrar_landing_page(
     ui: &mut egui::Ui,
@@ -42,14 +62,7 @@ pub fn mostrar_landing_page(
     let area = ui.max_rect();
     pintar_fondo(ui, area);
 
-    // Las sesiones con todos los retos superados, para marcarlas más abajo.
-    let terminadas: Vec<&'static str> = curso
-        .iter()
-        .filter(|entry| app.progress.is_finished(entry.meta.id.0))
-        .map(|entry| entry.meta.id.0)
-        .collect();
-    ui.data_mut(|datos| datos.insert_temp(egui::Id::new(TERMINADAS_ID), terminadas));
-
+    let siguiente = siguiente_sesion(app, curso);
     let mut accion = None;
     egui::ScrollArea::vertical()
         .auto_shrink(false)
@@ -60,14 +73,10 @@ pub fn mostrar_landing_page(
                     .inner_margin(egui::Margin::symmetric(margen as i8, 0))
                     .show(ui, |ui| {
                         cabecera(ui, app);
-                        ui.add_space((area.height() * 0.09).clamp(24.0, 96.0));
-                        if let Some(elegida) = hero(ui, curso) {
-                            accion = Some(elegida);
-                        }
-                        ui.add_space((area.height() * 0.08).clamp(32.0, 88.0));
-                        if let Some(elegida) = temario(ui, curso) {
-                            accion = Some(elegida);
-                        }
+                        ui.add_space((area.height() * 0.06).clamp(20.0, 72.0));
+                        accion = hero(ui, app, curso, siguiente);
+                        ui.add_space((area.height() * 0.07).clamp(28.0, 72.0));
+                        accion = ruta(ui, app, curso, siguiente).or(accion);
                         ui.add_space(32.0);
                     });
             });
@@ -108,6 +117,9 @@ fn cabecera(ui: &mut egui::Ui, app: &mut AppContext) {
                     app.alternar_tema();
                 }
                 menu_comunidad(ui);
+                if enlace_cabecera(ui, "Mi progreso").clicked() {
+                    app.ui.ruta_actual = Route::Panel;
+                }
             });
         },
     );
@@ -156,86 +168,101 @@ fn menu_comunidad(ui: &mut egui::Ui) {
 
 // --- Presentación -------------------------------------------------------------
 
-fn hero(ui: &mut egui::Ui, curso: &[CourseEntry]) -> Option<Accion> {
+fn hero(
+    ui: &mut egui::Ui,
+    app: &mut AppContext,
+    curso: &[CourseEntry],
+    siguiente: Option<CourseEntry>,
+) -> Option<Accion> {
+    if ui.available_width() < SIDE_BY_SIDE_FROM {
+        let accion = hero_texto(ui, app, curso, siguiente);
+        ui.add_space(28.0);
+        ventana_demo(ui, app);
+        return accion;
+    }
+
     let mut accion = None;
-    let estrecho = ui.available_width() < COMPACT_TITLE_BELOW;
+    ui.spacing_mut().item_spacing.x = 56.0;
+    crate::ui::layout::columns(ui, 2, |columnas| {
+        accion = hero_texto(&mut columnas[0], app, curso, siguiente);
+        columnas[1].add_space(8.0);
+        ventana_demo(&mut columnas[1], app);
+    });
+    accion
+}
 
-    etiqueta_superior(ui, "Curso interactivo de Rust en español");
-    ui.add_space(20.0);
-
-    let tamano = if estrecho {
+/// Titular, descripción y botones.
+fn hero_texto(
+    ui: &mut egui::Ui,
+    app: &AppContext,
+    curso: &[CourseEntry],
+    siguiente: Option<CourseEntry>,
+) -> Option<Accion> {
+    let mut accion = None;
+    let tamano = if ui.available_width() < COMPACT_TITLE_BELOW / 2.0 {
         TextSize::DISPLAY
     } else {
         TextSize::HERO
     };
-    let titulo = |texto: &str, color| {
-        egui::RichText::new(texto)
-            .size(tamano)
-            .bold()
-            .color(color)
-            .line_height(Some(tamano * 1.15))
+    let formato = |color| egui::TextFormat {
+        font_id: egui::FontId::new(tamano, fonts::bold()),
+        color,
+        line_height: Some(tamano * 1.15),
+        ..Default::default()
     };
-    texto_centrado(
-        ui,
-        ui.available_width(),
-        titulo("Diviértete conociendo", Colors::text_strong()),
+    let mut titulo = egui::text::LayoutJob::default();
+    titulo.append(
+        "Diviértete\naprendiendo ",
+        0.0,
+        formato(Colors::text_strong()),
     );
-    texto_centrado(
-        ui,
-        ui.available_width(),
-        titulo("y aprendiendo Rust", Colors::accent()),
-    );
+    titulo.append("Rust", 0.0, formato(Colors::accent()));
+    ui.add(egui::Label::new(titulo).wrap());
 
-    ui.add_space(16.0);
-    texto_centrado(
-        ui,
-        MAX_DESCRIPTION_WIDTH,
-        egui::RichText::new(
-            "FerrisPE te guía paso a paso desde los conceptos más básicos hasta los más \
-             avanzados, con explicaciones interactivas, ejemplos visuales y desafíos de \
-             código que compilas y ejecutas con Cargo.",
-        )
-        .size(TextSize::LEAD)
-        .color(Colors::text_muted())
-        .line_height(Some(TextSize::LEAD * 1.6)),
-    );
+    ui.add_space(18.0);
+    ui.scope(|ui| {
+        ui.set_max_width(MAX_DESCRIPTION_WIDTH);
+        ui.add(
+            egui::Label::new(
+                egui::RichText::new(
+                    "Lee un poco, escribe código de verdad y comprueba el resultado al instante. Todo en español y sin salir de la app.",
+                )
+                .size(TextSize::SUBHEADING)
+                .color(Colors::text_muted())
+                .line_height(Some(27.0)),
+            )
+            .wrap(),
+        );
+    });
 
-    ui.add_space(28.0);
-    const COMENZAR: &str = "Comenzar el curso";
-    const CODE_LAB: &str = "Ir al Code Lab";
-    let separacion = 12.0;
-    let ancho_fila = filled_button_width(ui, COMENZAR, true)
-        + separacion
-        + filled_button_width(ui, CODE_LAB, false);
-    let primera = curso.first().map_or(foundations::ID, |entry| entry.meta.id);
-    ui.allocate_ui_with_layout(
-        vec2(ancho_fila, 40.0),
-        Layout::left_to_right(Align::Center),
-        |ui| {
-            ui.spacing_mut().item_spacing.x = separacion;
-            if btn_primary(ui, COMENZAR).clicked() {
-                accion = Some(Accion::Abrir(primera));
+    ui.add_space(22.0);
+    let primera = curso.first().map(|entry| entry.meta.id);
+    let empezada = siguiente.filter(|entry| app.progress.done_count(entry.meta.id.0) > 0);
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = vec2(12.0, 10.0);
+        match (empezada, siguiente.or(curso.first().copied())) {
+            (Some(entry), _) => {
+                let texto = format!("Continuar · Sesión {}", entry.number);
+                if btn_primary(ui, &texto).clicked() {
+                    accion = Some(Accion::AbrirCodeLab(entry.meta.id));
+                }
             }
-            if btn_secondary(ui, CODE_LAB).clicked() {
-                accion = Some(Accion::AbrirCodeLab(primera));
+            (None, _) => {
+                if btn_primary(ui, "Comenzar el curso").clicked() {
+                    accion = primera.map(Accion::Abrir);
+                }
             }
-        },
-    );
+        }
+        if btn_secondary(ui, "Ir al Code Lab").clicked() {
+            accion = siguiente
+                .map(|entry| entry.meta.id)
+                .or(primera)
+                .map(Accion::AbrirCodeLab);
+        }
+    });
 
-    ui.add_space(16.0);
-    let niveles = curso
-        .iter()
-        .map(|entry| entry.level)
-        .fold(Vec::new(), |mut vistos, nivel| {
-            if !vistos.contains(&nivel) {
-                vistos.push(nivel);
-            }
-            vistos
-        })
-        .len();
-    let terminadas = ui
-        .data(|datos| datos.get_temp::<Vec<&'static str>>(egui::Id::new(TERMINADAS_ID)))
-        .map_or(0, |sesiones| sesiones.len());
+    ui.add_space(14.0);
+    let terminadas = app.progress.finished_count();
     let progreso = if terminadas > 0 {
         format!("  ·  {terminadas} completadas")
     } else {
@@ -243,7 +270,7 @@ fn hero(ui: &mut egui::Ui, curso: &[CourseEntry]) -> Option<Accion> {
     };
     ui.label(
         egui::RichText::new(format!(
-            "{} sesiones  ·  {niveles} niveles  ·  Teoría, Code Lab y evaluación{progreso}",
+            "{} sesiones  ·  3 niveles  ·  Teoría, Code Lab y evaluación{progreso}",
             curso.len()
         ))
         .size(TextSize::SMALL)
@@ -252,278 +279,331 @@ fn hero(ui: &mut egui::Ui, curso: &[CourseEntry]) -> Option<Accion> {
     accion
 }
 
-/// Pastilla con un punto de acento que presenta el título.
-fn etiqueta_superior(ui: &mut egui::Ui, texto: &str) {
-    const PADDING: egui::Vec2 = vec2(12.0, 6.0);
-    const PUNTO: f32 = 6.0;
+/// Ventana de la app con un reto superado. Siempre oscura, como el Code Lab.
+fn ventana_demo(ui: &mut egui::Ui, app: &AppContext) {
+    let tema = app.editor.theme_set.themes[palette::syntax_theme_dark()].clone();
+    palette::always_dark(ui, |ui| {
+        egui::Frame::new()
+            .fill(Colors::code_bg())
+            .stroke(egui::Stroke::new(1.0, Colors::border_strong()))
+            .corner_radius(egui::CornerRadius::same(16))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.spacing_mut().item_spacing.y = 0.0;
 
-    let galley = ui.painter().layout_no_wrap(
-        texto.to_owned(),
-        egui::FontId::new(TextSize::SMALL, crate::ui::fonts::medium()),
-        Colors::accent(),
-    );
-    let size = galley.size() + PADDING * 2.0 + vec2(PUNTO + 8.0, 0.0);
-    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-    if !ui.is_rect_visible(rect) {
-        return;
-    }
-    let painter = ui.painter();
-    painter.rect(
-        rect,
-        egui::CornerRadius::same((rect.height() / 2.0) as u8),
-        Colors::with_alpha(Colors::accent(), 22),
-        egui::Stroke::new(1.0, Colors::with_alpha(Colors::accent(), 90)),
-        egui::StrokeKind::Inside,
-    );
-    painter.circle_filled(
-        pos2(rect.left() + PADDING.x + PUNTO / 2.0, rect.center().y),
-        PUNTO / 2.0,
-        Colors::accent(),
-    );
-    let pos = pos2(
-        rect.left() + PADDING.x + PUNTO + 8.0,
-        rect.center().y - galley.size().y / 2.0,
-    );
-    painter.galley(pos, galley, Colors::accent());
-}
+                egui::Frame::new()
+                    .fill(Colors::bg_canvas())
+                    .inner_margin(egui::Margin::symmetric(14, 9))
+                    .corner_radius(egui::CornerRadius {
+                        nw: 16,
+                        ne: 16,
+                        sw: 0,
+                        se: 0,
+                    })
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 7.0;
+                            for _ in 0..3 {
+                                let (punto, _) =
+                                    ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
+                                ui.painter().circle_filled(
+                                    punto.center(),
+                                    5.0,
+                                    Colors::border_strong(),
+                                );
+                            }
+                            ui.add_space(6.0);
+                            ui.label(
+                                egui::RichText::new("Tu primer programa")
+                                    .font(egui::FontId::monospace(TextSize::SMALL))
+                                    .color(Colors::text_muted()),
+                            );
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                egui::Frame::new()
+                                    .fill(Colors::accent())
+                                    .corner_radius(egui::CornerRadius::same(8))
+                                    .inner_margin(egui::Margin::symmetric(11, 3))
+                                    .show(ui, |ui| {
+                                        ui.label(
+                                            egui::RichText::new("Comprobar")
+                                                .size(TextSize::SMALL)
+                                                .bold()
+                                                .color(Colors::on_accent()),
+                                        );
+                                    });
+                            });
+                        });
+                    });
 
-// --- Temario ------------------------------------------------------------------
+                egui::Frame::new()
+                    .inner_margin(egui::Margin::symmetric(8, 10))
+                    .show(ui, |ui| {
+                        crate::ui::highlighted_code_block(
+                            ui,
+                            DEMO_CODE,
+                            &app.editor.syntax_set,
+                            &tema,
+                            "rs",
+                        );
+                    });
 
-fn temario(ui: &mut egui::Ui, curso: &[CourseEntry]) -> Option<Accion> {
-    let mut accion = None;
-
-    ui.allocate_ui_with_layout(
-        vec2(ui.available_width(), 28.0),
-        Layout::left_to_right(Align::Center),
-        |ui| {
-            ui.label(
-                egui::RichText::new("Temario")
-                    .size(TextSize::HEADING)
-                    .bold()
-                    .color(Colors::text_strong()),
-            );
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.label(
-                    egui::RichText::new("Elige un nivel o ve directo a una sesión")
-                        .size(TextSize::SMALL)
-                        .color(Colors::text_dim()),
+                let pie = egui::Frame::new()
+                    .inner_margin(egui::Margin::symmetric(16, 11))
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 9.0;
+                            let (marca, _) =
+                                ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
+                            pintar_marca(ui.painter(), marca.center(), 9.0, Colors::success());
+                            ui.label(
+                                egui::RichText::new("¡Reto superado!")
+                                    .size(TextSize::SMALL)
+                                    .bold()
+                                    .color(Colors::success()),
+                            );
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                ui.label(
+                                    egui::RichText::new("Compila y comprueba al instante")
+                                        .size(TextSize::CAPTION)
+                                        .color(Colors::text_dim()),
+                                );
+                            });
+                        });
+                    });
+                ui.painter().hline(
+                    pie.response.rect.x_range(),
+                    pie.response.rect.top(),
+                    egui::Stroke::new(1.0, Colors::border()),
                 );
             });
-        },
-    );
-    ui.add_space(12.0);
-
-    let niveles = [Level::Fundamentos, Level::Intermedio, Level::Avanzado];
-    let sesiones = |nivel: Level| -> Vec<CourseEntry> {
-        curso
-            .iter()
-            .filter(|entry| entry.level == nivel)
-            .copied()
-            .collect()
-    };
-
-    if ui.available_width() < STACK_BELOW {
-        for (indice, nivel) in niveles.into_iter().enumerate() {
-            let tarjeta = tarjeta_nivel(ui, indice + 1, nivel, &sesiones(nivel), 0.0);
-            accion = accion.or(tarjeta.accion);
-            ui.add_space(12.0);
-        }
-    } else {
-        // Las tarjetas de una fila miden lo que la más alta. Esa altura solo se
-        // conoce después de dibujarlas, así que se aplica en el frame siguiente.
-        let id_alto = ui.id().with("alto_tarjetas_nivel");
-        let alto_previo = ui.data(|d| d.get_temp::<f32>(id_alto)).unwrap_or(0.0);
-        let mut alto_max: f32 = 0.0;
-
-        ui.spacing_mut().item_spacing.x = 16.0;
-        crate::ui::layout::columns(ui, niveles.len(), |columnas| {
-            for (indice, (columna, nivel)) in columnas.iter_mut().zip(niveles).enumerate() {
-                let tarjeta =
-                    tarjeta_nivel(columna, indice + 1, nivel, &sesiones(nivel), alto_previo);
-                accion = accion.or(tarjeta.accion);
-                alto_max = alto_max.max(tarjeta.alto_natural);
-            }
-        });
-
-        ui.data_mut(|d| d.insert_temp(id_alto, alto_max));
-        if (alto_max - alto_previo).abs() > 0.5 {
-            ui.ctx()
-                .request_discard("igualar el alto de las tarjetas de nivel");
-        }
-    }
-    accion
+    });
 }
 
-struct Tarjeta {
-    accion: Option<Accion>,
-    /// Alto del contenido sin el relleno añadido para igualar la fila.
-    alto_natural: f32,
+/// Círculo relleno con una marca de verificación dentro.
+fn pintar_marca(painter: &egui::Painter, centro: egui::Pos2, radio: f32, color: egui::Color32) {
+    painter.circle_filled(centro, radio, color);
+    let escala = radio / 9.0;
+    let trazo = egui::Stroke::new(1.8 * escala.max(0.8), Colors::bg_app());
+    let a = centro + vec2(-3.6, 0.3) * escala;
+    let b = centro + vec2(-1.0, 2.8) * escala;
+    let c = centro + vec2(3.8, -2.6) * escala;
+    painter.line_segment([a, b], trazo);
+    painter.line_segment([b, c], trazo);
 }
+
+// --- Ruta ---------------------------------------------------------------------
 
 fn descripcion_nivel(nivel: Level) -> &'static str {
     match nivel {
-        Level::Fundamentos => "Lo esencial del lenguaje y su modelo de memoria.",
-        Level::Intermedio => "Cómo se organiza un programa real en Rust.",
-        Level::Avanzado => "Abstracciones, pruebas y programas concurrentes.",
+        Level::Fundamentos => "Herramientas, tipos, memoria y control de flujo",
+        Level::Intermedio => "Closures, iteradores, errores, genéricos y traits",
+        Level::Avanzado => "Lifetimes, testing, smart pointers y concurrencia",
     }
 }
 
-/// Tarjeta de un nivel, de al menos `alto_min` de contenido. Toda la tarjeta
-/// abre la primera sesión del nivel; cada chip abre su sesión.
-fn tarjeta_nivel(
+/// La ruta del curso: un nodo por sesión y, debajo, los tres niveles.
+fn ruta(
     ui: &mut egui::Ui,
-    numero: usize,
-    nivel: Level,
-    sesiones: &[CourseEntry],
-    alto_min: f32,
-) -> Tarjeta {
-    let (Some(primera), Some(ultima)) = (sesiones.first(), sesiones.last()) else {
-        return Tarjeta {
-            accion: None,
-            alto_natural: 0.0,
-        };
-    };
+    app: &AppContext,
+    curso: &[CourseEntry],
+    siguiente: Option<CourseEntry>,
+) -> Option<Accion> {
     let mut accion = None;
-    let mut alto_natural = 0.0;
+    ui.horizontal(|ui| {
+        ui.label(
+            egui::RichText::new("Tu ruta")
+                .size(TextSize::HEADING)
+                .bold()
+                .color(Colors::text_strong()),
+        );
+        ui.add_space(10.0);
+        ui.label(
+            egui::RichText::new(format!(
+                "{} sesiones en 3 niveles  ·  pasa el ratón para ver cada una",
+                curso.len()
+            ))
+            .size(TextSize::SMALL)
+            .color(Colors::text_dim()),
+        );
+    });
+    ui.add_space(20.0);
 
-    let respuesta = ui
-        .scope_builder(UiBuilder::new().sense(Sense::click()), |ui| {
-            let encima = ui.response().hovered();
-            egui::Frame::new()
-                .fill(Colors::with_alpha(Colors::surface(), 238))
-                .stroke(egui::Stroke::new(
-                    1.0,
-                    if encima {
-                        Colors::with_alpha(Colors::accent(), 160)
-                    } else {
-                        Colors::border()
-                    },
-                ))
-                .corner_radius(egui::CornerRadius::same(12))
-                .inner_margin(egui::Margin::same(20))
-                .show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    // `set_min_height` reserva el alto desde el cursor: se llama
-                    // antes de añadir nada para que cuente desde arriba.
-                    let arriba = ui.cursor().top();
-                    ui.set_min_height(alto_min);
-                    ui.horizontal(|ui| {
-                        ui.label(
-                            egui::RichText::new(format!("Nivel {numero}"))
-                                .size(TextSize::CAPTION)
-                                .emphasis()
-                                .color(Colors::accent()),
-                        );
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            ui.label(
-                                egui::RichText::new(format!(
-                                    "Sesiones {}–{}",
-                                    primera.number, ultima.number
-                                ))
-                                .size(TextSize::CAPTION)
-                                .color(Colors::text_dim()),
-                            );
-                        });
-                    });
-                    ui.add_space(4.0);
-                    ui.label(
-                        egui::RichText::new(nivel.label())
-                            .size(TextSize::HEADING)
-                            .bold()
-                            .color(Colors::text_strong()),
-                    );
-                    ui.add_space(2.0);
-                    ui.add(
-                        egui::Label::new(
-                            egui::RichText::new(descripcion_nivel(nivel))
-                                .size(TextSize::BODY)
-                                .color(Colors::text_muted()),
-                        )
-                        .wrap(),
-                    );
-                    ui.add_space(14.0);
-                    let chips = ui.horizontal_wrapped(|ui| {
-                        ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
-                        for entry in sesiones {
-                            if chip_sesion(ui, entry).clicked() {
-                                accion = Some(Accion::Abrir(entry.meta.id));
-                            }
-                        }
-                    });
-                    alto_natural = chips.response.rect.bottom() - arriba;
-                });
-        })
-        .response
-        .on_hover_cursor(egui::CursorIcon::PointingHand);
+    let ancho = ui.available_width();
+    let por_fila = if ancho >= ROUTE_ONE_ROW_FROM {
+        curso.len().max(1)
+    } else {
+        curso.len().div_ceil(2).max(1)
+    };
+    let actual = siguiente.and_then(|entry| curso.iter().position(|e| e.number == entry.number));
 
-    if accion.is_none() && respuesta.clicked() {
-        accion = Some(Accion::Abrir(primera.meta.id));
+    for (fila, grupo) in curso.chunks(por_fila).enumerate() {
+        if fila > 0 {
+            ui.add_space(14.0);
+        }
+        let inicio = fila * por_fila;
+        let (rect, _) =
+            ui.allocate_exact_size(vec2(ancho, NODE_RADIUS * 2.0 + 2.0), Sense::hover());
+        let y = rect.center().y;
+        let izquierda = rect.left() + NODE_RADIUS;
+        let paso = if grupo.len() > 1 {
+            (ancho - NODE_RADIUS * 2.0) / (grupo.len() as f32 - 1.0)
+        } else {
+            0.0
+        };
+
+        let painter = ui.painter();
+        painter.hline(
+            izquierda..=rect.right() - NODE_RADIUS,
+            y,
+            egui::Stroke::new(2.0, Colors::border_strong()),
+        );
+        // El tramo recorrido llega hasta el nodo por el que se sigue.
+        let hecho_hasta = match actual {
+            Some(a) if a >= inicio + grupo.len() => Some(grupo.len() - 1),
+            Some(a) if a > inicio => Some(a - inicio),
+            None => Some(grupo.len() - 1),
+            _ => None,
+        };
+        if let Some(hasta) = hecho_hasta {
+            painter.hline(
+                izquierda..=izquierda + hasta as f32 * paso,
+                y,
+                egui::Stroke::new(2.0, Colors::success()),
+            );
+        }
+
+        for (indice, entry) in grupo.iter().enumerate() {
+            let centro = pos2(izquierda + indice as f32 * paso, y);
+            let zona = Rect::from_center_size(centro, vec2(NODE_RADIUS * 2.0, NODE_RADIUS * 2.0));
+            let respuesta = ui.interact(
+                zona,
+                egui::Id::new(("portada_nodo", entry.number)),
+                Sense::click(),
+            );
+            let terminada = app.progress.is_finished(entry.meta.id.0);
+            let es_actual = siguiente.is_some_and(|s| s.number == entry.number);
+            pintar_nodo(
+                ui,
+                centro,
+                entry.number,
+                terminada,
+                es_actual,
+                respuesta.hovered(),
+            );
+
+            let respuesta = respuesta
+                .on_hover_text(format!("{:02} · {}", entry.number, entry.meta.label))
+                .on_hover_cursor(egui::CursorIcon::PointingHand);
+            if respuesta.clicked() {
+                accion = Some(Accion::Abrir(entry.meta.id));
+            }
+        }
     }
-    Tarjeta {
-        accion,
-        alto_natural,
+
+    ui.add_space(18.0);
+    niveles(ui, siguiente);
+    accion
+}
+
+fn pintar_nodo(
+    ui: &egui::Ui,
+    centro: egui::Pos2,
+    numero: usize,
+    terminada: bool,
+    actual: bool,
+    encima: bool,
+) {
+    let painter = ui.painter();
+    let fuente = egui::FontId::monospace(TextSize::SMALL);
+    if terminada {
+        pintar_marca(painter, centro, NODE_RADIUS, Colors::success());
+    } else if actual {
+        painter.circle_filled(
+            centro,
+            NODE_RADIUS + 6.0,
+            Colors::with_alpha(Colors::accent(), 46),
+        );
+        painter.circle_filled(centro, NODE_RADIUS, Colors::accent());
+        painter.text(
+            centro,
+            egui::Align2::CENTER_CENTER,
+            numero,
+            egui::FontId::new(TextSize::SMALL, fonts::bold()),
+            Colors::on_accent(),
+        );
+    } else {
+        let borde = if encima {
+            Colors::text_dim()
+        } else {
+            Colors::border_strong()
+        };
+        painter.circle_filled(centro, NODE_RADIUS - 1.0, Colors::surface_alt());
+        painter.circle_stroke(centro, NODE_RADIUS - 1.0, egui::Stroke::new(2.0, borde));
+        painter.text(
+            centro,
+            egui::Align2::CENTER_CENTER,
+            numero,
+            fuente,
+            Colors::text_dim(),
+        );
     }
 }
 
-/// Chip con el número y el nombre de una sesión.
-fn chip_sesion(ui: &mut egui::Ui, entry: &CourseEntry) -> egui::Response {
-    const PADDING: egui::Vec2 = vec2(9.0, 5.0);
-
-    let mut job = egui::text::LayoutJob::default();
-    let terminada = ui
-        .data(|datos| datos.get_temp::<Vec<&'static str>>(egui::Id::new(TERMINADAS_ID)))
-        .is_some_and(|sesiones| sesiones.contains(&entry.meta.id.0));
-    let numero = egui::TextFormat {
-        font_id: egui::FontId::new(TextSize::SMALL, crate::ui::fonts::medium()),
-        color: if terminada {
-            Colors::success()
+/// Los tres niveles bajo la ruta; el que contiene la sesión actual lleva la
+/// línea superior en acento.
+fn niveles(ui: &mut egui::Ui, siguiente: Option<CourseEntry>) {
+    let niveles = [Level::Fundamentos, Level::Intermedio, Level::Avanzado];
+    let pintar = |ui: &mut egui::Ui, nivel: Level| {
+        let linea = if siguiente.is_some_and(|s| s.level == nivel) {
+            Colors::accent()
         } else {
-            Colors::text_dim()
-        },
-        ..Default::default()
-    };
-    let nombre = egui::TextFormat {
-        font_id: egui::FontId::proportional(TextSize::SMALL),
-        color: Colors::text(),
-        ..Default::default()
-    };
-    job.append(&format!("{:02}", entry.number), 0.0, numero);
-    job.append(entry.meta.label, 6.0, nombre);
-    let galley = ui.painter().layout_job(job);
-
-    let (rect, respuesta) = ui.allocate_exact_size(galley.size() + PADDING * 2.0, Sense::click());
-    if ui.is_rect_visible(rect) {
-        let fill = if respuesta.is_pointer_button_down_on() {
-            Colors::nav_pressed()
-        } else if respuesta.hovered() {
-            Colors::nav_hover()
-        } else {
-            Colors::surface_alt()
-        };
-        let borde = if respuesta.hovered() {
             Colors::border_strong()
-        } else {
-            Colors::border()
         };
-        ui.painter().rect(
-            rect,
-            egui::CornerRadius::same(6),
-            fill,
-            egui::Stroke::new(1.0, borde),
-            egui::StrokeKind::Inside,
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 2.0), Sense::hover());
+        ui.painter().rect_filled(rect, 1.0, linea);
+        ui.add_space(10.0);
+        ui.label(
+            egui::RichText::new(nivel.label())
+                .size(TextSize::LEAD)
+                .bold()
+                .color(Colors::text_strong()),
         );
-        ui.painter()
-            .galley(rect.min + PADDING, galley, Colors::text());
+        ui.add_space(3.0);
+        ui.add(
+            egui::Label::new(
+                egui::RichText::new(descripcion_nivel(nivel))
+                    .size(TextSize::BODY)
+                    .color(Colors::text_muted()),
+            )
+            .wrap(),
+        );
+    };
+
+    if ui.available_width() < ROUTE_ONE_ROW_FROM {
+        for nivel in niveles {
+            pintar(ui, nivel);
+            ui.add_space(14.0);
+        }
+    } else {
+        ui.spacing_mut().item_spacing.x = 16.0;
+        crate::ui::layout::columns(ui, niveles.len(), |columnas| {
+            for (columna, nivel) in columnas.iter_mut().zip(niveles) {
+                pintar(columna, nivel);
+            }
+        });
     }
-    respuesta
-        .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .on_hover_text(entry.meta.title)
 }
 
 // --- Maquetación --------------------------------------------------------------
 
 /// Centra el contenido en una columna de como mucho `max_width`.
-fn columna_centrada(ui: &mut egui::Ui, max_width: f32, add_contents: impl FnOnce(&mut egui::Ui)) {
+pub(crate) fn columna_centrada(
+    ui: &mut egui::Ui,
+    max_width: f32,
+    add_contents: impl FnOnce(&mut egui::Ui),
+) {
     let disponible = ui.available_rect_before_wrap();
     let ancho = disponible.width().min(max_width);
     let columna = Rect::from_min_size(
@@ -536,17 +616,6 @@ fn columna_centrada(ui: &mut egui::Ui, max_width: f32, add_contents: impl FnOnce
             .layout(Layout::top_down(Align::Center)),
         add_contents,
     );
-}
-
-/// Texto centrado que salta de línea al llegar a `max_width`.
-///
-/// No se usa `ui.add_sized`: coloca el widget con un layout centrado y
-/// justificado, y al partirse la línea aparecen huecos entre palabras.
-fn texto_centrado(ui: &mut egui::Ui, max_width: f32, texto: egui::RichText) {
-    ui.scope(|ui| {
-        ui.set_max_width(max_width);
-        ui.add(egui::Label::new(texto).wrap());
-    });
 }
 
 // --- Fondo --------------------------------------------------------------------
