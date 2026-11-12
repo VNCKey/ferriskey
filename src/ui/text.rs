@@ -5,32 +5,16 @@ use eframe::egui;
 use syntect::highlighting::Theme;
 use syntect::parsing::SyntaxSet;
 
-pub(crate) fn titulo_seccion(ui: &mut egui::Ui, titulo: &str, accent: egui::Color32) {
-    egui::Frame::new()
-        .fill(Colors::surface_alt())
-        .stroke(egui::Stroke::new(1.0, Colors::border()))
-        .corner_radius(egui::CornerRadius::same(5))
-        .inner_margin(egui::Margin {
-            left: 6,
-            right: 8,
-            top: 5,
-            bottom: 5,
-        })
-        .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                let (accent_rect, _) =
-                    ui.allocate_exact_size(egui::vec2(3.0, 18.0), egui::Sense::hover());
-                ui.painter()
-                    .rect_filled(accent_rect, egui::CornerRadius::same(2), accent);
-                ui.add_space(8.0);
-                ui.label(
-                    egui::RichText::new(titulo)
-                        .size(TextSize::LEAD)
-                        .bold()
-                        .color(Colors::text_strong()),
-                );
-            });
-        });
+/// Título de un paso dentro de un reto: texto en negrita, sin cajas ni barras.
+pub(crate) fn titulo_seccion(ui: &mut egui::Ui, titulo: &str, _accent: egui::Color32) {
+    ui.add_space(4.0);
+    ui.label(
+        egui::RichText::new(titulo)
+            .size(TextSize::LEAD)
+            .bold()
+            .color(Colors::text_strong()),
+    );
+    ui.add_space(2.0);
 }
 
 pub(crate) fn punto_lista(ui: &mut egui::Ui, color: egui::Color32) {
@@ -80,15 +64,6 @@ pub(crate) fn codigo_resaltado_bloque(
     extension: &str,
 ) {
     crate::ui::highlighted_code_block(ui, codigo, syntax_set, theme, extension);
-}
-
-pub(crate) fn codigo_toml_bloque(
-    ui: &mut egui::Ui,
-    codigo: &str,
-    syntax_set: &SyntaxSet,
-    theme: &Theme,
-) {
-    codigo_resaltado_bloque(ui, codigo, syntax_set, theme, "toml");
 }
 
 pub(crate) fn codigo_inline_chip(ui: &mut egui::Ui, code: &str) {

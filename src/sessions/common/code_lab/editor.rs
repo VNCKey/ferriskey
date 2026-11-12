@@ -75,6 +75,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut AppContext, key: &'static str) {
         .max_height(view_height)
         .auto_shrink([false, false])
         .show(ui, |ui| {
+            ui.add_space(6.0);
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Min), |ui| {
                 let lines = code.split('\n').count().max(1);
                 let gutter = gutter_width(ui, lines);

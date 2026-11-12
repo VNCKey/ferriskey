@@ -28,6 +28,7 @@ pub fn mostrar_code_lab_shell(
     };
 
     // Los paneles se reservan de fuera hacia dentro; el editor ocupa el resto.
+    load_starter_code(app, lab, current);
     app.recoger_comprobacion();
     if app.check.running {
         ui.ctx()
@@ -69,6 +70,21 @@ pub fn mostrar_code_lab_shell(
     }
     if apply_navigation(lab, &mut app.progress, key, navigation, steps.len()) {
         app.guardar_progreso();
+    }
+}
+
+/// Al abrir un reto con código inicial, lo pone en el editor si está vacío.
+/// Se hace una sola vez por visita para no volver a rellenarlo si el
+/// estudiante borra el código a propósito.
+fn load_starter_code(app: &mut AppContext, lab: &mut CodeLab, current: &StepInfo) {
+    if lab.starter_for == Some(lab.step) {
+        return;
+    }
+    lab.starter_for = Some(lab.step);
+    let starter = current.support.starter_code;
+    if !starter.is_empty() && app.obtener_codigo_activo().trim().is_empty() {
+        let (code, _) = app.obtener_editor_activo_mut();
+        *code = starter.to_owned();
     }
 }
 

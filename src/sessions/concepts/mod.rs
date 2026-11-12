@@ -12,8 +12,17 @@ pub use crate::tools::terminal::mostrar_componente_terminal_3_modos;
 
 pub const ID: SessionId = SessionId("concepts");
 
-/// Número de retos del Code Lab de esta sesión.
-const TOTAL_RETOS: usize = 8;
+/// Retos del Code Lab de esta sesión: título y si es una evaluación.
+const TITULOS_RETOS: [(&str, bool); 8] = [
+    ("Variables paso a paso", false),
+    ("Macros", false),
+    ("Blocks y Scope", false),
+    ("Statements y Expressions", false),
+    ("Data Types", false),
+    ("Comments y Docs", false),
+    ("Functions", false),
+    ("Evaluación", true),
+];
 
 const TAB_CODE_LAB: usize = 0;
 pub(crate) const TAB_DATA_TYPES: usize = 4;
@@ -83,7 +92,7 @@ impl Session for Concepts {
                     ui,
                     app,
                     ID.0,
-                    TOTAL_RETOS,
+                    &TITULOS_RETOS,
                     |ui, app, step, orange, cyan| {
                         mostrar_retos_conceptos_drawer(ui, app, step, tab, quiz, orange, cyan);
                     },

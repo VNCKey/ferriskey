@@ -254,6 +254,15 @@ fn capturas_code_lab() {
         });
     }
     capturar_con(
+        "19_code_lab_conceptos",
+        normal,
+        sesion(crate::sessions::concepts::ID),
+        Some(0),
+        &|app| {
+            app.ctx.ui.mostrar_explorer_drawer = true;
+        },
+    );
+    capturar_con(
         "17_code_lab_pequena",
         egui::vec2(800.0, 600.0),
         sesion(crate::sessions::lifetimes::ID),

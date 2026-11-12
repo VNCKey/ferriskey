@@ -41,6 +41,8 @@ pub struct CodeLab {
     pub(crate) tab: SideTab,
     /// Pistas del reto actual que el estudiante ya ha pedido.
     pub(crate) hints_shown: usize,
+    /// Reto cuyo código inicial ya se cargó en el editor.
+    pub(crate) starter_for: Option<usize>,
 }
 
 impl CodeLab {
@@ -95,19 +97,21 @@ impl CodeLab {
     }
 
     /// Dibuja el shell y deja que la sesión pinte las instrucciones del reto
-    /// `step`. Los dos colores son el acento principal y el secundario.
+    /// `step`. `titles` da el título de cada reto y si es una evaluación. Los
+    /// dos colores son el acento principal y el secundario.
     pub fn show_custom(
         &mut self,
         ui: &mut egui::Ui,
         app: &mut AppContext,
         key: &'static str,
-        total: usize,
+        titles: &[(&'static str, bool)],
         content: impl FnOnce(&mut egui::Ui, &mut AppContext, usize, egui::Color32, egui::Color32),
     ) {
-        let steps: Vec<StepInfo> = (1..=total)
-            .map(|number| StepInfo {
-                title: format!("Reto {number}"),
-                quiz: false,
+        let steps: Vec<StepInfo> = titles
+            .iter()
+            .map(|&(title, quiz)| StepInfo {
+                title: title.to_owned(),
+                quiz,
                 support: Support::NONE,
             })
             .collect();
@@ -145,6 +149,7 @@ impl CodeLab {
         self.step = step;
         self.tab = SideTab::Statement;
         self.hints_shown = 0;
+        self.starter_for = None;
     }
 }
 

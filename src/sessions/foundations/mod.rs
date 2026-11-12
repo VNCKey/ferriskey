@@ -1,7 +1,8 @@
 //! Sesión 1 — Rust Foundations: ecosistema, Cargo y crates.io.
 
-mod code_lab;
+mod challenges;
 mod entorno;
+mod extras;
 
 use eframe::egui;
 
@@ -10,6 +11,8 @@ use crate::app::layout::navigation;
 use crate::sessions::common::code_lab::CodeLab;
 use crate::sessions::{Session, SessionId, SessionMeta};
 use crate::tools::crates_explorer::CratesExplorer;
+use crate::ui::{SessionQuestion, mostrar_evaluacion};
+use challenges::CHALLENGES;
 
 pub const ID: SessionId = SessionId("foundations");
 
@@ -62,9 +65,65 @@ impl Session for Foundations {
 
     fn show(&mut self, ui: &mut egui::Ui, app: &mut AppContext) {
         match self.tab {
-            TAB_CODE_LAB => code_lab::show(ui, app, &mut self.code_lab, &mut self.quiz),
+            TAB_CODE_LAB => {
+                let Self { code_lab, quiz, .. } = self;
+                code_lab.show_with_quiz(ui, app, ID.0, CHALLENGES, |ui, _app, accent| {
+                    mostrar_evaluacion(
+                        ui,
+                        quiz,
+                        &preguntas(),
+                        &[
+                            "rustup",
+                            "cargo new",
+                            "Cargo.toml",
+                            "cargo check",
+                            "toolchain",
+                        ],
+                        "Comprueba si recuerdas las herramientas del ecosistema de Rust.",
+                        accent,
+                    );
+                });
+            }
             TAB_CRATES => self.crates.show(ui, app),
             _ => entorno::mostrar(ui),
         }
     }
+}
+
+fn preguntas() -> [SessionQuestion; 5] {
+    [
+        SessionQuestion {
+            prompt: "1. ¿Qué herramienta administra los toolchains de Rust?",
+            options: ["rustc", "rustup", "Cargo"],
+            correct: 1,
+        },
+        SessionQuestion {
+            prompt: "2. ¿Qué crea `cargo new mi_app` por defecto?",
+            options: [
+                "Solo una librería",
+                "Un paquete con un crate binario",
+                "Un archivo Cargo.lock vacío",
+            ],
+            correct: 1,
+        },
+        SessionQuestion {
+            prompt: "3. ¿Dónde se declaran las dependencias del proyecto?",
+            options: ["En src/main.rs", "En target/", "En Cargo.toml"],
+            correct: 2,
+        },
+        SessionQuestion {
+            prompt: "4. ¿Qué hace `cargo check`?",
+            options: [
+                "Publica el crate en crates.io",
+                "Comprueba el código sin generar el ejecutable",
+                "Cambia el toolchain activo",
+            ],
+            correct: 1,
+        },
+        SessionQuestion {
+            prompt: "5. ¿Qué archivo puede fijar el toolchain del proyecto?",
+            options: ["Cargo.lock", "build.rs", "rust-toolchain.toml"],
+            correct: 2,
+        },
+    ]
 }

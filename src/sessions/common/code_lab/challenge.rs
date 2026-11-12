@@ -106,34 +106,12 @@ pub fn show_challenge(
     let syntax_set = app.editor.syntax_set.clone();
     let text_color = Colors::text();
 
-    ui.label(
-        egui::RichText::new(format!("RETO {number} DE {total}"))
-            .size(TextSize::CAPTION)
-            .emphasis()
-            .color(Colors::accent()),
-    );
-    ui.add_space(6.0);
-    ui.label(
-        egui::RichText::new(challenge.title)
-            .size(TextSize::HEADING)
-            .emphasis()
-            .color(Colors::text_strong()),
-    );
-    ui.add_space(8.0);
-
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = egui::vec2(6.0, 6.0);
-        chip(ui, challenge.category, Colors::success());
-        let tags = if challenge.tags.is_empty() {
-            std::slice::from_ref(&challenge.subtitle)
-        } else {
-            challenge.tags
-        };
-        for tag in tags {
-            chip(ui, tag, Colors::accent_alt());
-        }
-    });
-    ui.add_space(14.0);
+    let tags = if challenge.tags.is_empty() {
+        std::slice::from_ref(&challenge.subtitle)
+    } else {
+        challenge.tags
+    };
+    reto_header(ui, number, total, challenge.title, challenge.category, tags);
 
     if let ChallengeKind::Guided(guide) = &challenge.kind {
         texto_codelab_con_codigo(ui, guide.intro, text_color, &syntax_set, &theme);
@@ -173,6 +151,39 @@ pub fn show_challenge(
         ui.add_space(14.0);
         extra(ui, app);
     }
+}
+
+/// Cabecera de un reto: "RETO N DE M", título y etiquetas.
+pub fn reto_header(
+    ui: &mut egui::Ui,
+    number: usize,
+    total: usize,
+    title: &str,
+    category: &str,
+    tags: &[&str],
+) {
+    ui.label(
+        egui::RichText::new(format!("RETO {number} DE {total}"))
+            .size(TextSize::CAPTION)
+            .emphasis()
+            .color(Colors::accent()),
+    );
+    ui.add_space(6.0);
+    ui.label(
+        egui::RichText::new(title)
+            .size(TextSize::HEADING)
+            .emphasis()
+            .color(Colors::text_strong()),
+    );
+    ui.add_space(8.0);
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = egui::vec2(6.0, 6.0);
+        chip(ui, category, Colors::success());
+        for tag in tags {
+            chip(ui, tag, Colors::accent_alt());
+        }
+    });
+    ui.add_space(14.0);
 }
 
 /// Recuadro "Tu práctica" con la tarea, los criterios y, si ya se comprobó,

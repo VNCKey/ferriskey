@@ -51,7 +51,6 @@ pub mod diagrams {
     pub const LIB: &[u8] = include_bytes!("../assets/diagramas/diagrama_lib.svg");
     pub const RUN_TIME: &[u8] = include_bytes!("../assets/diagramas/run_time.svg");
     pub const STACK: &[u8] = include_bytes!("../assets/diagramas/diagrama_stack.svg");
-    pub const VIEW: &[u8] = include_bytes!("../assets/diagramas/view.svg");
 }
 
 /// Imágenes rasterizadas.

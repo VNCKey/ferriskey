@@ -1,4 +1,5 @@
 use crate::app::AppContext;
+use crate::sessions::common::code_lab::challenge::reto_header;
 use crate::sessions::concepts::TAB_DATA_TYPES;
 use crate::ui::Colors;
 use crate::ui::RichTextExt;
@@ -42,150 +43,17 @@ pub(crate) fn mostrar_retos_conceptos_drawer(
     let text_col = egui::Color32::from_rgb(205, 215, 230);
     let theme = app.editor.theme_set.themes[crate::ui::palette::syntax_theme()].clone();
 
-    // El encabezado, las etiquetas y la lectura vertical siguen el mismo
-    // patrón que Foundations; solo cambia la lección que vive dentro.
-    ui.heading(
-        egui::RichText::new(format!("{}. {}", current + 1, title))
-            .size(TextSize::HEADING)
-            .emphasis()
-            .color(egui::Color32::WHITE),
-    );
-    ui.add_space(8.0);
-
-    ui.horizontal(|ui| {
-        let mut tag_frame = egui::Frame::new();
-        tag_frame.fill = egui::Color32::from_rgb(20, 38, 28);
-        tag_frame.inner_margin = egui::Margin::symmetric(8, 2);
-        tag_frame.corner_radius = egui::CornerRadius::same(10);
-        tag_frame.show(ui, |ui| {
-            ui.label(
-                egui::RichText::new("Fundamental")
-                    .size(TextSize::CAPTION)
-                    .emphasis()
-                    .color(egui::Color32::from_rgb(0, 200, 120)),
-            );
-        });
-
-        ui.add_space(4.0);
-        if current == 0 {
-            for tag in ["let", "let mut", "shadowing"] {
-                let tag_topic = egui::Frame::new()
-                    .fill(egui::Color32::from_rgb(22, 28, 38))
-                    .inner_margin(egui::Margin::symmetric(8, 2))
-                    .corner_radius(egui::CornerRadius::same(10));
-                tag_topic.show(ui, |ui| {
-                    ui.label(
-                        egui::RichText::new(tag)
-                            .size(TextSize::CAPTION)
-                            .color(egui::Color32::from_rgb(160, 185, 220)),
-                    );
-                });
-                ui.add_space(4.0);
-            }
-        } else if current == 1 {
-            for tag in ["Macros", "println!"] {
-                let tag_topic = egui::Frame::new()
-                    .fill(egui::Color32::from_rgb(22, 28, 38))
-                    .inner_margin(egui::Margin::symmetric(8, 2))
-                    .corner_radius(egui::CornerRadius::same(10));
-                tag_topic.show(ui, |ui| {
-                    ui.label(
-                        egui::RichText::new(tag)
-                            .size(TextSize::CAPTION)
-                            .color(egui::Color32::from_rgb(160, 185, 220)),
-                    );
-                });
-                ui.add_space(4.0);
-            }
-        } else if current == 2 {
-            for tag in ["Block", "Scope"] {
-                let tag_topic = egui::Frame::new()
-                    .fill(egui::Color32::from_rgb(22, 28, 38))
-                    .inner_margin(egui::Margin::symmetric(8, 2))
-                    .corner_radius(egui::CornerRadius::same(10));
-                tag_topic.show(ui, |ui| {
-                    ui.label(
-                        egui::RichText::new(tag)
-                            .size(TextSize::CAPTION)
-                            .color(egui::Color32::from_rgb(160, 185, 220)),
-                    );
-                });
-                ui.add_space(4.0);
-            }
-        } else if current == 3 {
-            for tag in ["Statement", "Expression"] {
-                let tag_topic = egui::Frame::new()
-                    .fill(egui::Color32::from_rgb(22, 28, 38))
-                    .inner_margin(egui::Margin::symmetric(8, 2))
-                    .corner_radius(egui::CornerRadius::same(10));
-                tag_topic.show(ui, |ui| {
-                    ui.label(
-                        egui::RichText::new(tag)
-                            .size(TextSize::CAPTION)
-                            .color(egui::Color32::from_rgb(160, 185, 220)),
-                    );
-                });
-                ui.add_space(4.0);
-            }
-        } else if current == 5 {
-            for tag in ["Comments", "Doc Comments", "cargo doc"] {
-                let tag_topic = egui::Frame::new()
-                    .fill(egui::Color32::from_rgb(22, 28, 38))
-                    .inner_margin(egui::Margin::symmetric(8, 2))
-                    .corner_radius(egui::CornerRadius::same(10));
-                tag_topic.show(ui, |ui| {
-                    ui.label(
-                        egui::RichText::new(tag)
-                            .size(TextSize::CAPTION)
-                            .color(egui::Color32::from_rgb(160, 185, 220)),
-                    );
-                });
-                ui.add_space(4.0);
-            }
-        } else if current == 6 {
-            for tag in ["fn", "Parameters", "Return value"] {
-                let tag_topic = egui::Frame::new()
-                    .fill(egui::Color32::from_rgb(22, 28, 38))
-                    .inner_margin(egui::Margin::symmetric(8, 2))
-                    .corner_radius(egui::CornerRadius::same(10));
-                tag_topic.show(ui, |ui| {
-                    ui.label(
-                        egui::RichText::new(tag)
-                            .size(TextSize::CAPTION)
-                            .color(egui::Color32::from_rgb(160, 185, 220)),
-                    );
-                });
-                ui.add_space(4.0);
-            }
-        } else if current == 7 {
-            for tag in ["15 Questions", "Review"] {
-                let tag_topic = egui::Frame::new()
-                    .fill(egui::Color32::from_rgb(22, 28, 38))
-                    .inner_margin(egui::Margin::symmetric(8, 2))
-                    .corner_radius(egui::CornerRadius::same(10));
-                tag_topic.show(ui, |ui| {
-                    ui.label(
-                        egui::RichText::new(tag)
-                            .size(TextSize::CAPTION)
-                            .color(egui::Color32::from_rgb(160, 185, 220)),
-                    );
-                });
-                ui.add_space(4.0);
-            }
-        } else {
-            let tag_topic = egui::Frame::new()
-                .fill(egui::Color32::from_rgb(22, 28, 38))
-                .inner_margin(egui::Margin::symmetric(8, 2))
-                .corner_radius(egui::CornerRadius::same(10));
-            tag_topic.show(ui, |ui| {
-                ui.label(
-                    egui::RichText::new(subtitle)
-                        .size(TextSize::CAPTION)
-                        .color(egui::Color32::from_rgb(160, 185, 220)),
-                );
-            });
-        }
-    });
+    let tags: &[&str] = match current {
+        0 => &["let", "let mut", "shadowing"],
+        1 => &["Macros", "println!"],
+        2 => &["Block", "Scope"],
+        3 => &["Statement", "Expression"],
+        5 => &["Comments", "Doc Comments", "cargo doc"],
+        6 => &["fn", "Parameters", "Return value"],
+        7 => &["15 preguntas", "Repaso"],
+        _ => std::slice::from_ref(&subtitle),
+    };
+    reto_header(ui, current + 1, retos.len(), title, "Fundamental", tags);
 
     ui.add_space(12.0);
     if current == 0 {

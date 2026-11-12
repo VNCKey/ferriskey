@@ -129,6 +129,43 @@ dominio = { path = \"../dominio\" }",
         }),
     },
     Challenge {
+        title: "Perfiles de compilación",
+        category: "Cargo & Workspaces",
+        subtitle: "Ajustar el modo release",
+        explanation: "Cargo tiene un perfil por cada modo de compilación. Puedes ajustar el de `release` en `Cargo.toml` sin tocar tu código.\n\n`opt-level` va de 0 (sin optimizar) a 3 (máxima velocidad). `lto = true` deja que el compilador optimice entre crates, a costa de compilar más despacio; no viene activado por defecto.\n\nCon `codegen-units = 1` el compilador trabaja en una sola pieza: compila más despacio y a veces optimiza mejor. `strip = true` quita los símbolos de depuración y el ejecutable pesa menos.",
+        task: "Añade un `[profile.release]` con `lto` y `strip` a tu `Cargo.toml`, compila con `cargo build --release` y compara el tamaño del ejecutable con el de antes. Mide siempre: el efecto depende de cada programa.",
+        example: "[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true",
+        tags: &["[profile.release]", "opt-level", "lto"],
+        support: Support {
+            hints: &[
+                "Los perfiles se escriben en `Cargo.toml`, no en el código Rust.",
+                "Compara con `cargo build --release` antes y después del cambio.",
+            ],
+            ..Support::NONE
+        },
+        kind: ChallengeKind::Guided(Guide {
+            intro: "En esta parte aprenderás a ajustar cómo compila Cargo en modo release.",
+            steps: &[
+                GuideStep {
+                    heading: "1. [profile.release]",
+                    example: Some("[profile.release]"),
+                },
+                GuideStep {
+                    heading: "2. opt-level y lto",
+                    example: Some("opt-level = 3\nlto = true"),
+                },
+                GuideStep {
+                    heading: "3. codegen-units y strip",
+                    example: Some("codegen-units = 1\nstrip = true"),
+                },
+            ],
+        }),
+    },
+    Challenge {
         title: "Questions",
         category: "Evaluation",
         subtitle: "5 Questions",
