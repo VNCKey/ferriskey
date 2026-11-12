@@ -417,7 +417,7 @@ Organización de memoria en arrays contiguos alineados con la jerarquía de memo
 
 ## 💡 6. Los 5 Patrones Esenciales que Todo Rustacean Debe Dominar
 
-Si debes priorizar el aprendizaje o la aplicación en proyectos como FerrisKey o tu libro, domina estos 5:
+Si debes priorizar el aprendizaje o la aplicación en proyectos como FerrisPE o tu libro, domina estos 5:
 
 1. 🥇 **RAII / Drop Guard:** Gestión automática y determinista de memoria, cerrojos y recursos sin Garbage Collector.
 2. 🥈 **Builder Pattern con Type-State:** Construcción ergonómica y validación de secuencias de llamadas en tiempo de compilación.

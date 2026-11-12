@@ -1,14 +1,14 @@
-# FerrisKey (v0.1.0-alpha)
+# FerrisPE (v0.1.0-alpha)
 
-> **Cross-platform desktop app to learn Rust regardless of your programming level. FerrisKey helps you master core concepts to build robust software using best practices.**
+> **Cross-platform desktop app to learn Rust regardless of your programming level. FerrisPE helps you master core concepts to build robust software using best practices.**
 
-FerrisKey es una aplicación de escritorio multiplataforma desarrollada en Rust con `egui`/`eframe` diseñada para ayudarte a comprender conceptos clave y desarrollar habilidades para construir software robusto siguiendo las mejores prácticas del lenguaje.
+FerrisPE es una aplicación de escritorio multiplataforma desarrollada en Rust con `egui`/`eframe` diseñada para ayudarte a comprender conceptos clave y desarrollar habilidades para construir software robusto siguiendo las mejores prácticas del lenguaje.
 
 ---
 
 ## Plan de Estudios Integrado
 
-FerrisKey incluye un currículo estructurado progresivamente sin tecnicismos redundantes:
+FerrisPE incluye un currículo estructurado progresivamente sin tecnicismos redundantes:
 
 1. **Pilares & Entorno**: Cargo, Estructura del proyecto, Tiempos de compilación y perfiles (`dev` vs `release`).
 2. **Conceptos**: Variables, Mutabilidad, Tipos Primitivos, Scopes y Expresiones.
@@ -28,7 +28,7 @@ FerrisKey incluye un currículo estructurado progresivamente sin tecnicismos red
 
 ## Requisitos Previos
 
-Para compilar y ejecutar FerrisKey necesitas tener instalado Rust y Cargo en tu sistema.
+Para compilar y ejecutar FerrisPE necesitas tener instalado Rust y Cargo en tu sistema.
 
 ### 1. Instalar Rust Toolchain
 Si aún no tienes Rust instalado, ejecuta el instalador oficial:
@@ -73,26 +73,19 @@ cargo run --release
 
 ```text
 src/
-├── main.rs                 # Punto de entrada de la aplicación eFrame/egui
-├── app.rs                  # Estado global de la aplicación (PortfolioState)
-├── routes.rs               # Definición de rutas y navegación
-├── components/             # Componentes de UI (Sidebar, Modales, Editor de Código)
-├── execution/              # Motor de compilación y ejecución en vivo
-└── views/                  # Vistas del plan de estudios divididas por lección
-    ├── pilares/
-    ├── conceptos/
-    ├── memoria/
-    ├── modulos/
-    ├── tipos_compuestos/
-    ├── colecciones/
-    ├── control_flujo/
-    ├── funciones/          # Closures y funciones
-    ├── iteradores/
-    ├── structs/            # Custom Types
-    ├── enums/              # Error Handling
-    ├── genericos/          # Generics & Trait Bounds
-    └── traits/             # Traits Estándar & derive
+├── main.rs        # Arranca la aplicación
+├── lib.rs         # Registro, ventana y fuentes
+├── assets.rs      # Iconos, diagramas e imágenes embebidos
+├── app/           # Shell: contexto compartido, router, paneles y modales
+├── sessions/      # El currículo: una carpeta por sesión + piezas comunes (Code Lab)
+├── tools/         # Terminal, explorador de proyectos, crates.io, analizador de binarios
+├── ui/            # Sistema de diseño: tema, tarjetas, tablas, editor de código
+├── core/          # Tipos y validaciones sin interfaz ni E/S
+└── services/      # Disco, procesos y red
 ```
+
+El detalle de cada capa y sus reglas de dependencia está en
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ---
 

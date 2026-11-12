@@ -1,6 +1,6 @@
-# Mapa de sesiones de FerrisKey
+# Mapa de sesiones de FerrisPE
 
-Este documento registra la evolución prevista del curso interactivo de FerrisKey.
+Este documento registra la evolución prevista del curso interactivo de FerrisPE.
 
 La intención no es añadir todos los conceptos de Rust de una sola vez, sino ordenar
 los temas según la progresión mental del estudiante. Cada sesión debe explicar un
@@ -44,7 +44,7 @@ serialización, dejando generics y lifetimes para sesiones independientes.
 
 ## Estado general
 
-FerrisKey ya cubre una base amplia:
+FerrisPE ya cubre una base amplia:
 
 - entorno de Rust, `rustc`, Cargo, crates, Clippy, Rustfmt y rustup;
 - compile time, run time y perfiles Debug/Release;
@@ -335,7 +335,7 @@ Estos sí pertenecen al lenguaje y deben aparecer dentro de las sesiones:
 - type-state;
 - zero-cost abstractions.
 
-### Patrones de diseño aplicables a FerrisKey
+### Patrones de diseño aplicables a FerrisPE
 
 - **Facade**: ya se explica con `pub use`;
 - **State Machine**: navegación mediante `AppRoute` y pasos de tutorial;
@@ -362,7 +362,7 @@ errores y testing.
 6. Iteradores como trait y `collect`.
 7. Conversiones y tipos del sistema operativo.
 8. Testing y documentación.
-9. Patrones de diseño aplicados a FerrisKey.
+9. Patrones de diseño aplicados a FerrisPE.
 10. Smart pointers, concurrencia y async.
 
 Cada ampliación debe revisarse contra las sesiones existentes para evitar explicar

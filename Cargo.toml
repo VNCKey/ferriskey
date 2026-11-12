@@ -1,8 +1,8 @@
 [package]
-name = "ferriskey"
+name = "ferrispe"
 version = "0.1.0"
 edition = "2024"
-default-run = "ferriskey"
+default-run = "ferrispe"
 description = "Plataforma educativa interactiva para aprender Rust de forma visual"
 
 [dependencies]
@@ -40,3 +40,6 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 strip = "symbols"
+
+[dev-dependencies]
+egui_kittest = { version = "0.35", features = ["wgpu", "snapshot"] }

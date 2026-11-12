@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
-use crate::application::task_manager::TaskManager;
+use crate::services::tasks::TaskManager;
 
 pub struct TerminalState {
     pub term_input: String,
@@ -20,7 +20,7 @@ impl Default for TerminalState {
         Self {
             term_input: String::new(),
             term_history: Arc::new(Mutex::new(Vec::new())),
-            term_cwd: crate::platform::initial_terminal_dir(),
+            term_cwd: crate::services::platform::initial_terminal_dir(),
             show_terminal_history: false,
             term_command_running: Arc::new(AtomicBool::new(false)),
             term_pending_project: Arc::new(Mutex::new(None)),

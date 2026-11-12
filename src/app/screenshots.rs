@@ -1,0 +1,205 @@
+//! Capturas de pantalla de la aplicación, renderizadas con la GPU y sin ventana.
+//!
+//! Sirven para revisar el diseño de cada pantalla (y para que una IA, que no ve
+//! la ventana, pueda hacerlo). No comparan contra una referencia: solo generan
+//! las imágenes.
+//!
+//! ```text
+//! cargo test capturas -- --ignored
+//! ```
+//!
+//! Las imágenes quedan en `target/capturas/`.
+
+use std::path::PathBuf;
+
+use eframe::egui;
+use egui_kittest::Harness;
+
+use super::{App, Route};
+use crate::core::preferences::ThemeMode;
+use crate::sessions::{SessionId, foundations};
+
+/// Frames que se dibujan antes de capturar, para que carguen imágenes y
+/// terminen las animaciones de entrada.
+const FRAMES_PREVIOS: usize = 40;
+
+fn carpeta() -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/capturas");
+    std::fs::create_dir_all(&dir).expect("se puede crear target/capturas");
+    dir
+}
+
+/// Dibuja la app en `route` (y en la pestaña `tab` si es una sesión) y guarda la imagen.
+/// Preparación extra del estado antes de capturar (abrir un modal, etc.).
+type Preparar<'a> = &'a dyn Fn(&mut App);
+
+fn capturar(nombre: &str, size: egui::Vec2, route: Route, tab: Option<usize>) {
+    capturar_con(nombre, size, route, tab, &|_| {});
+}
+
+fn capturar_con(
+    nombre: &str,
+    size: egui::Vec2,
+    route: Route,
+    tab: Option<usize>,
+    preparar: Preparar,
+) {
+    for theme in [ThemeMode::NocheRust, ThemeMode::Papel] {
+        let sufijo = match theme {
+            ThemeMode::NocheRust => "oscuro",
+            ThemeMode::Papel => "claro",
+        };
+        capturar_en(
+            &format!("{nombre}_{sufijo}"),
+            size,
+            route,
+            tab,
+            theme,
+            preparar,
+        );
+    }
+}
+
+fn capturar_en(
+    nombre: &str,
+    size: egui::Vec2,
+    route: Route,
+    tab: Option<usize>,
+    theme: ThemeMode,
+    preparar: Preparar,
+) {
+    let mut app = App::fresh();
+    preparar(&mut app);
+    app.ctx.ui.theme = theme;
+    app.ctx.ui.ruta_actual = route;
+    if let (Some(id), Some(tab)) = (route.session(), tab) {
+        app.sessions
+            .get_mut(id)
+            .expect("la sesión está registrada")
+            .select_tab(tab);
+    }
+
+    // El arnés dibuja un primer frame al crearse. Las fuentes de la app aún no
+    // existen en ese momento: se instalan ahí y se empieza a dibujar después.
+    let mut preparado = false;
+    let mut harness = Harness::builder().with_size(size).wgpu().build_ui_state(
+        move |ui, app: &mut App| {
+            if preparado {
+                app.draw(ui);
+            } else {
+                crate::preparar_contexto(ui.ctx());
+                preparado = true;
+            }
+        },
+        app,
+    );
+
+    for _ in 0..FRAMES_PREVIOS {
+        harness.step();
+        // Da tiempo a los cargadores de imágenes, que trabajan en otro hilo.
+        std::thread::sleep(std::time::Duration::from_millis(15));
+    }
+
+    let imagen = harness.render().expect("render con wgpu");
+    let ruta = carpeta().join(format!("{nombre}.png"));
+    imagen.save(&ruta).expect("se puede guardar la captura");
+    println!("{}", ruta.display());
+}
+
+fn sesion(id: SessionId) -> Route {
+    Route::Session(id)
+}
+
+/// Solo la ventana de configuración: `cargo test capturas_configuracion -- --ignored`.
+#[test]
+#[ignore = "genera imágenes en target/capturas"]
+fn capturas_configuracion() {
+    let normal = egui::vec2(1440.0, 900.0);
+    let ruta = sesion(crate::sessions::lifetimes::ID);
+    let secciones = [
+        (
+            "11_config_apariencia",
+            super::modals::settings::TAB_APARIENCIA,
+        ),
+        ("12_config_atajos", super::modals::settings::TAB_ATAJOS),
+        ("13_config_comandos", super::modals::settings::TAB_COMANDOS),
+    ];
+    for (nombre, seccion) in secciones {
+        capturar_con(nombre, normal, ruta, Some(0), &move |app| {
+            app.ctx.ui.show_settings_modal = true;
+            app.ctx.ui.settings_tab = seccion;
+        });
+    }
+    capturar_con(
+        "14_config_pequena",
+        egui::vec2(800.0, 600.0),
+        ruta,
+        Some(0),
+        &|app| {
+            app.ctx.ui.show_settings_modal = true;
+            app.ctx.ui.settings_tab = super::modals::settings::TAB_ATAJOS;
+        },
+    );
+}
+
+#[test]
+#[ignore = "genera imágenes en target/capturas: cargo test capturas -- --ignored"]
+fn capturas() {
+    let normal = egui::vec2(1440.0, 900.0);
+    capturar("01_portada", normal, Route::Landing, None);
+    capturar(
+        "01_portada_pequena",
+        egui::vec2(800.0, 600.0),
+        Route::Landing,
+        None,
+    );
+    capturar("02_foundations", normal, sesion(foundations::ID), Some(0));
+    capturar(
+        "03_foundations_code_lab",
+        normal,
+        sesion(foundations::ID),
+        Some(1),
+    );
+    capturar(
+        "04_conceptos_core",
+        normal,
+        sesion(crate::sessions::concepts::ID),
+        Some(7),
+    );
+    capturar(
+        "05_conceptos_tipos",
+        normal,
+        sesion(crate::sessions::concepts::ID),
+        Some(4),
+    );
+    capturar(
+        "06_memoria",
+        normal,
+        sesion(crate::sessions::memory::ID),
+        Some(1),
+    );
+    capturar(
+        "07_traits_tabla",
+        normal,
+        sesion(crate::sessions::traits::ID),
+        Some(1),
+    );
+    capturar(
+        "08_lifetimes",
+        normal,
+        sesion(crate::sessions::lifetimes::ID),
+        Some(0),
+    );
+    capturar(
+        "09_lifetimes_code_lab",
+        normal,
+        sesion(crate::sessions::lifetimes::ID),
+        Some(5),
+    );
+    capturar(
+        "10_pequena_800x600",
+        egui::vec2(800.0, 600.0),
+        sesion(crate::sessions::closures::ID),
+        Some(0),
+    );
+}

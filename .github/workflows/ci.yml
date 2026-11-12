@@ -1,4 +1,4 @@
-name: FerrisKey CI
+name: FerrisPE CI
 
 on:
   push:

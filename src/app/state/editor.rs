@@ -1,7 +1,7 @@
 use syntect::highlighting::ThemeSet;
 use syntect::parsing::SyntaxSet;
 
-use crate::components::code_editor::cargar_syntax_set;
+use crate::ui::code_editor::cargar_syntax_set;
 
 pub struct EditorState {
     pub syntax_set: SyntaxSet,

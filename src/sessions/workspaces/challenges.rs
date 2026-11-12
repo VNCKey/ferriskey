@@ -1,0 +1,137 @@
+//! Retos del Code Lab de esta sesión.
+
+use crate::sessions::common::code_lab::{Challenge, ChallengeKind, Guide, GuideStep};
+
+pub const CHALLENGES: &[Challenge] = &[
+    Challenge {
+        title: "Package Structure",
+        category: "Cargo & Workspaces",
+        subtitle: "Separar librería y binarios",
+        explanation: "Un paquete puede tener una librería reutilizable en `src/lib.rs` y uno o varios ejecutables en `src/main.rs` o `src/bin/`.",
+        task: "Relaciona cada archivo con el tipo de código que debe contener y el comando de Cargo que lo ejecuta.",
+        example: "src/
+├── lib.rs
+├── main.rs
+└── bin/
+    └── cli.rs",
+        tags: &["src/", "lib.rs", "bin/"],
+        kind: ChallengeKind::Guided(Guide {
+            intro: "En esta parte aprenderás a reconocer la estructura convencional de un Package de Cargo.",
+            steps: &[
+                GuideStep {
+                    heading: "1. Cargo.toml",
+                    example: Some("mi_proyecto/\n├── Cargo.toml\n└── src/"),
+                },
+                GuideStep {
+                    heading: "2. lib.rs y main.rs",
+                    example: Some("src/lib.rs\nsrc/main.rs"),
+                },
+                GuideStep {
+                    heading: "3. src/bin/",
+                    example: Some("src/bin/cli.rs\ncargo run --bin cli"),
+                },
+            ],
+        }),
+    },
+    Challenge {
+        title: "Features",
+        category: "Cargo & Workspaces",
+        subtitle: "Activar código opcional",
+        explanation: "Las `Features` permiten elegir funcionalidades durante la compilación. Una dependencia opcional solo se incluye cuando una Feature la activa.",
+        task: "Declara una Feature llamada `json` y relaciona la configuración con `#[cfg(feature = \"json\")]`.",
+        example: "[features]
+default = []
+json = []
+
+#[cfg(feature = \"json\")]
+fn habilitar_json() {
+    // Funcionalidad opcional
+}",
+        tags: &["[features]", "cfg", "optional"],
+        kind: ChallengeKind::Guided(Guide {
+            intro: "En esta parte aprenderás a activar código opcional durante la compilación mediante Features.",
+            steps: &[
+                GuideStep {
+                    heading: "1. [features]",
+                    example: Some("[features]\njson = []"),
+                },
+                GuideStep {
+                    heading: "2. cfg(feature)",
+                    example: Some("#[cfg(feature = \"json\")]\nfn habilitar_json() {}"),
+                },
+                GuideStep {
+                    heading: "3. Activar",
+                    example: Some("cargo build --features json"),
+                },
+            ],
+        }),
+    },
+    Challenge {
+        title: "Workspace Members",
+        category: "Cargo & Workspaces",
+        subtitle: "Agrupar varios paquetes",
+        explanation: "Un `Workspace` reúne varios paquetes relacionados bajo un `Cargo.toml` raíz. Los miembros comparten `target/` y normalmente un `Cargo.lock`.",
+        task: "Crea un Workspace con un crate de dominio y otro de aplicación dentro de `crates/`.",
+        example: "[workspace]
+resolver = \"2\"
+members = [
+    \"crates/dominio\",
+    \"crates/api\",
+]",
+        tags: &["[workspace]", "members", "resolver"],
+        kind: ChallengeKind::Guided(Guide {
+            intro: "En esta parte aprenderás a agrupar varios paquetes bajo un Workspace común.",
+            steps: &[
+                GuideStep {
+                    heading: "1. Workspace",
+                    example: Some("[workspace]"),
+                },
+                GuideStep {
+                    heading: "2. members",
+                    example: Some("members = [\"crates/dominio\", \"crates/api\"]"),
+                },
+                GuideStep {
+                    heading: "3. target compartido",
+                    example: Some("# target/ y Cargo.lock compartidos"),
+                },
+            ],
+        }),
+    },
+    Challenge {
+        title: "Local Dependencies",
+        category: "Cargo & Workspaces",
+        subtitle: "Conectar paquetes propios",
+        explanation: "Un paquete puede depender de otro miembro con una dependencia local `path`. Así la aplicación utiliza el código del crate de dominio sin publicarlo todavía.",
+        task: "Añade una dependencia local desde `api` hacia `dominio` y deja claro qué paquete ofrece la API reutilizable.",
+        example: "[dependencies]
+dominio = { path = \"../dominio\" }",
+        tags: &["path", "crate", "API"],
+        kind: ChallengeKind::Guided(Guide {
+            intro: "En esta parte aprenderás a conectar dos crates propios mediante una dependencia path.",
+            steps: &[
+                GuideStep {
+                    heading: "1. crate vecino",
+                    example: Some("[dependencies]"),
+                },
+                GuideStep {
+                    heading: "2. path",
+                    example: Some("dominio = { path = \"../dominio\" }"),
+                },
+                GuideStep {
+                    heading: "3. API pública",
+                    example: Some("use dominio::Entidad;"),
+                },
+            ],
+        }),
+    },
+    Challenge {
+        title: "Questions",
+        category: "Evaluation",
+        subtitle: "5 Questions",
+        explanation: "Esta evaluación repasa la estructura de paquetes, Features, Workspaces y dependencias locales.",
+        task: "Responde correctamente las cinco preguntas para completar la sesión.",
+        example: "",
+        tags: &[],
+        kind: ChallengeKind::Quiz,
+    },
+];

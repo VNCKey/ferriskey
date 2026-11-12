@@ -4,7 +4,7 @@ Este documento mapea los **22 patrones de diseño clásicos de la Banda de los C
 
 En Rust no existe herencia de clases (`extends`) ni punteros nulos (`null`). El lenguaje favorece la **composición sobre la herencia**, los **tipos algebraicos (`enum`)**, los **`traits`** y el sistema de **propiedad y préstamos (`ownership & borrowing`)**, logrando que muchos patrones se simplifiquen, cambien de nombre o sean absorbidos directamente por el compilador como abstracciones de costo cero (*Zero-Cost Abstractions*).
 
-> 💡 **Documento complementario:** Para consultar los patrones exclusivos nacidos en el ecosistema de Rust (como *Newtype*, *RAII/Drop*, *ZST & PhantomData*, *Actor Pattern*, *ECS*, *MVU*, *ROP*, etc.), consulta [**`docs/patterns/RUST_IDIOMATIC_PATTERNS.md`**](file:///home/alek/VNC/repos/egui_vnc/docs/patterns/RUST_IDIOMATIC_PATTERNS.md).
+> 💡 **Documento complementario:** Para consultar los patrones exclusivos nacidos en el ecosistema de Rust (como *Newtype*, *RAII/Drop*, *ZST & PhantomData*, *Actor Pattern*, *ECS*, *MVU*, *ROP*, etc.), consulta [**`docs/patterns/RUST_IDIOMATIC_PATTERNS.md`**](../patterns/RUST_IDIOMATIC_PATTERNS.md).
 
 ---
 

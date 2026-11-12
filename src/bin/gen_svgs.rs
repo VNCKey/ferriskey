@@ -433,7 +433,8 @@ fn limpiar_svg_railroad(raw_svg: &str) -> String {
     }
     styled_output.push_str(&output[path_search..]);
 
-    // 3b. Flechas limpias (triángulo) solo en bypass largos de Optional — no las nativas de railroad
+    // 3b. Flechas limpias (triángulo) solo en bypass largos de Optional — no las nativas de
+    // railroad
     let styled_output = inyectar_flechas_bypass_limpias(&styled_output);
 
     // 4. Padding horizontal (sin círculos extra desconectados)
