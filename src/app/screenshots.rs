@@ -123,6 +123,8 @@ fn capturas_configuracion() {
         ),
         ("12_config_atajos", super::modals::settings::TAB_ATAJOS),
         ("13_config_comandos", super::modals::settings::TAB_COMANDOS),
+        ("15_config_editor", super::modals::settings::TAB_EDITOR),
+        ("16_config_progreso", super::modals::settings::TAB_PROGRESO),
     ];
     for (nombre, seccion) in secciones {
         capturar_con(nombre, normal, ruta, Some(0), &move |app| {

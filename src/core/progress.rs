@@ -35,6 +35,24 @@ impl Progress {
             .is_some_and(|&total| total > 0 && self.done_count(session) >= total)
     }
 
+    /// Retos superados en todo el curso.
+    pub fn total_done(&self) -> usize {
+        self.done.values().map(BTreeSet::len).sum()
+    }
+
+    /// Sesiones con todos sus retos superados.
+    pub fn finished_count(&self) -> usize {
+        self.totals
+            .keys()
+            .filter(|session| self.is_finished(session))
+            .count()
+    }
+
+    /// Borra todo el progreso.
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+
     /// Marca un reto como superado. Devuelve `true` si hubo algún cambio.
     pub fn mark_done(&mut self, session: &str, step: usize, total: usize) -> bool {
         let inserted = self
@@ -69,6 +87,19 @@ mod tests {
         progress.mark_done("traits", 1, 2);
         assert!(progress.is_finished("traits"));
         assert_eq!(progress.done_count("traits"), 2);
+    }
+
+    #[test]
+    fn totals_count_steps_and_finished_sessions() {
+        let mut progress = Progress::default();
+        progress.mark_done("traits", 0, 2);
+        progress.mark_done("traits", 1, 2);
+        progress.mark_done("memory", 0, 3);
+        assert_eq!(progress.total_done(), 3);
+        assert_eq!(progress.finished_count(), 1);
+        progress.reset();
+        assert_eq!(progress.total_done(), 0);
+        assert!(!progress.is_finished("traits"));
     }
 
     #[test]

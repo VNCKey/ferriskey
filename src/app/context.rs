@@ -45,6 +45,7 @@ impl AppContext {
         };
         self.ui.theme = snapshot.theme;
         self.progress = snapshot.progress;
+        self.editor.options = snapshot.editor;
         let Some(project) = snapshot.selected_project else {
             return;
         };
@@ -187,6 +188,7 @@ impl AppContext {
             selected_file: self.project.selected_file.clone(),
             theme: self.ui.theme,
             progress: self.progress.clone(),
+            editor: self.editor.options,
         }) {
             tracing::warn!(%error, "No se pudo guardar la sesión");
         }
@@ -246,6 +248,21 @@ impl AppContext {
         {
             self.guardar_progreso();
         }
+    }
+
+    /// Cambia las ayudas del editor y las recuerda para la próxima vez.
+    pub fn establecer_opciones_editor(&mut self, options: crate::core::preferences::EditorOptions) {
+        if self.editor.options != options {
+            self.editor.options = options;
+            self.guardar_preferencias();
+        }
+    }
+
+    /// Olvida los retos superados.
+    pub fn borrar_progreso(&mut self) {
+        self.progress.reset();
+        self.check.verdict = None;
+        self.guardar_preferencias();
     }
 
     /// Guarda el progreso tras superar un reto.

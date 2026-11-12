@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use crate::core::error::{AppError, AppResult};
-use crate::core::preferences::ThemeMode;
+use crate::core::preferences::{EditorOptions, ThemeMode};
 use crate::core::progress::Progress;
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -16,6 +16,9 @@ pub struct SessionSnapshot {
     /// Ausente en sesiones guardadas antes de existir el progreso.
     #[serde(default)]
     pub progress: Progress,
+    /// Ayudas visuales del editor del Code Lab.
+    #[serde(default)]
+    pub editor: EditorOptions,
 }
 
 const SESSION_FILE: &str = "session.json";
@@ -74,5 +77,9 @@ mod tests {
         let snapshot: SessionSnapshot = serde_json::from_str(old).expect("sesión antigua");
         assert_eq!(snapshot.selected_project.as_deref(), Some("hola"));
         assert!(!snapshot.progress.is_done("lifetimes", 0));
+        assert_eq!(
+            snapshot.editor,
+            crate::core::preferences::EditorOptions::default()
+        );
     }
 }

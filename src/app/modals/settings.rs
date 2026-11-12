@@ -12,12 +12,24 @@ use crate::ui::{Colors, RichTextExt, TextSize, btn_action_small, inline_code_chi
 pub const TAB_APARIENCIA: usize = 0;
 pub const TAB_ATAJOS: usize = 1;
 pub const TAB_COMANDOS: usize = 2;
+pub const TAB_EDITOR: usize = 3;
+pub const TAB_PROGRESO: usize = 4;
 
-const SECCIONES: [(usize, &str, &str); 3] = [
+const SECCIONES: [(usize, &str, &str); 5] = [
     (
         TAB_APARIENCIA,
         "Apariencia",
         "Elige cómo se ve FerrisPE. Las zonas de código, como el Code Lab, se mantienen oscuras en ambos modos.",
+    ),
+    (
+        TAB_EDITOR,
+        "Editor",
+        "Ayudas visuales del editor del Code Lab. Se recuerdan entre sesiones.",
+    ),
+    (
+        TAB_PROGRESO,
+        "Progreso",
+        "Los retos que has superado en el Code Lab.",
     ),
     (
         TAB_ATAJOS,
@@ -222,6 +234,8 @@ fn contenido(ui: &mut egui::Ui, app: &mut AppContext, alto: f32) -> bool {
                 .auto_shrink([false, false])
                 .show(ui, |ui| match app.ui.settings_tab {
                     TAB_ATAJOS => seccion_atajos(ui),
+                    TAB_EDITOR => seccion_editor(ui, app),
+                    TAB_PROGRESO => seccion_progreso(ui, app),
                     TAB_COMANDOS => {
                         if let Some(comando) = seccion_comandos(ui) {
                             app.terminal.term_input = comando.to_owned();
@@ -485,6 +499,141 @@ fn separador(ui: &mut egui::Ui) {
         ui.allocate_exact_size(egui::vec2(ui.available_width(), 1.0), egui::Sense::hover());
     ui.painter().rect_filled(linea, 0.0, Colors::border());
     ui.add_space(6.0);
+}
+
+// ── Editor ───────────────────────────────────────────────────────────────
+
+fn seccion_editor(ui: &mut egui::Ui, app: &mut AppContext) {
+    let mut opciones = app.editor.options;
+    interruptor(
+        ui,
+        &mut opciones.current_line,
+        "Resaltar la línea actual",
+        "Un fondo suave en la línea donde está el cursor.",
+    );
+    separador(ui);
+    interruptor(
+        ui,
+        &mut opciones.indent_guides,
+        "Guías de sangría",
+        "Líneas verticales que muestran cada nivel de sangría.",
+    );
+    separador(ui);
+    interruptor(
+        ui,
+        &mut opciones.rainbow_brackets,
+        "Paréntesis de colores",
+        "Cada nivel de paréntesis, corchetes y llaves tiene su color.",
+    );
+    ui.add_space(14.0);
+    texto_tenue(
+        ui,
+        "El tema de colores Brasa se aplica siempre en el modo oscuro.",
+    );
+    app.establecer_opciones_editor(opciones);
+}
+
+/// Fila con un interruptor a la derecha, el título y su explicación.
+fn interruptor(ui: &mut egui::Ui, valor: &mut bool, titulo: &str, descripcion: &str) {
+    ui.horizontal(|ui| {
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let (rect, respuesta) =
+                ui.allocate_exact_size(egui::vec2(38.0, 22.0), egui::Sense::click());
+            if respuesta.clicked() {
+                *valor = !*valor;
+            }
+            let fondo = if *valor {
+                Colors::accent()
+            } else {
+                Colors::border_strong()
+            };
+            ui.painter()
+                .rect_filled(rect, egui::CornerRadius::same(11), fondo);
+            let x = if *valor {
+                rect.right() - 11.0
+            } else {
+                rect.left() + 11.0
+            };
+            ui.painter().circle_filled(
+                egui::pos2(x, rect.center().y),
+                8.0,
+                if *valor {
+                    Colors::on_accent()
+                } else {
+                    Colors::text_strong()
+                },
+            );
+            respuesta
+                .on_hover_text(if *valor { "Desactivar" } else { "Activar" })
+                .on_hover_cursor(egui::CursorIcon::PointingHand);
+
+            ui.add_space(12.0);
+            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                ui.label(
+                    egui::RichText::new(titulo)
+                        .size(TextSize::BODY)
+                        .color(Colors::text_strong()),
+                );
+                ui.add_space(2.0);
+                ui.label(
+                    egui::RichText::new(descripcion)
+                        .size(TextSize::SMALL)
+                        .color(Colors::text_muted()),
+                );
+            });
+        });
+    });
+}
+
+// ── Progreso ─────────────────────────────────────────────────────────────
+
+fn seccion_progreso(ui: &mut egui::Ui, app: &mut AppContext) {
+    let retos = app.progress.total_done();
+    let sesiones = app.progress.finished_count();
+    ui.label(
+        egui::RichText::new(format!("{retos} retos superados"))
+            .size(TextSize::HEADING)
+            .bold()
+            .color(Colors::text_strong()),
+    );
+    ui.add_space(4.0);
+    ui.label(
+        egui::RichText::new(match sesiones {
+            0 => "Todavía no has terminado ninguna sesión.".to_owned(),
+            1 => "Has terminado 1 sesión.".to_owned(),
+            n => format!("Has terminado {n} sesiones."),
+        })
+        .size(TextSize::BODY)
+        .color(Colors::text_muted()),
+    );
+    ui.add_space(20.0);
+
+    // Borrar pide confirmación: un clic accidental no debe perder el progreso.
+    let id = egui::Id::new("confirmar_borrar_progreso");
+    let confirmando = ui.data(|datos| datos.get_temp::<bool>(id)).unwrap_or(false);
+    if !confirmando {
+        ui.add_enabled_ui(retos > 0, |ui| {
+            if crate::ui::btn_secondary(ui, "Borrar progreso").clicked() {
+                ui.data_mut(|datos| datos.insert_temp(id, true));
+            }
+        });
+        return;
+    }
+    ui.label(
+        egui::RichText::new("¿Seguro? Se olvidarán todos los retos superados.")
+            .size(TextSize::BODY)
+            .color(Colors::danger()),
+    );
+    ui.add_space(8.0);
+    ui.horizontal(|ui| {
+        if crate::ui::btn_primary(ui, "Sí, borrar").clicked() {
+            app.borrar_progreso();
+            ui.data_mut(|datos| datos.insert_temp(id, false));
+        }
+        if crate::ui::btn_secondary(ui, "Cancelar").clicked() {
+            ui.data_mut(|datos| datos.insert_temp(id, false));
+        }
+    });
 }
 
 // ── Comandos ─────────────────────────────────────────────────────────────
