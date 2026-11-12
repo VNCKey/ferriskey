@@ -132,4 +132,15 @@ pub const CHALLENGES: &[Challenge] = &[
         support: Support::NONE,
         kind: ChallengeKind::Practice,
     },
+    Challenge {
+        title: "Evaluación",
+        category: "Evaluación",
+        subtitle: "5 preguntas",
+        explanation: "Repasa Stack y Heap, Copy y Move, las referencias y la diferencia entre String y &str.",
+        task: "Responde correctamente las cinco preguntas para completar la sesión.",
+        example: "",
+        tags: &[],
+        support: Support::NONE,
+        kind: ChallengeKind::Quiz,
+    },
 ];

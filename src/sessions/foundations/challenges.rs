@@ -195,3 +195,11 @@ pub const CHALLENGES: &[Challenge] = &[
         kind: ChallengeKind::Quiz,
     },
 ];
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn checkable_challenges_are_solvable_and_not_already_solved() {
+        crate::sessions::common::code_lab::assert_checkable_challenges(super::CHALLENGES);
+    }
+}

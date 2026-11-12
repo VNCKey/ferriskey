@@ -26,14 +26,14 @@ pub fn mostrar_evaluacion(
 
     ui.add_space(4.0);
     ui.heading(
-        RichText::new("5. Questions")
+        RichText::new("Evaluación")
             .size(TextSize::HEADING)
             .emphasis()
             .color(Colors::text_strong()),
     );
     ui.add_space(8.0);
     ui.horizontal_wrapped(|ui| {
-        inline_code_chip_color(ui, "Evaluation", Colors::success());
+        inline_code_chip_color(ui, "5 preguntas", Colors::success());
         for tag in tags {
             ui.add_space(4.0);
             inline_code_chip(ui, tag);

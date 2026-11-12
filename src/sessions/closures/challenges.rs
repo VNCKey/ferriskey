@@ -71,9 +71,9 @@ kind: ChallengeKind::Guided(Guide { intro: "En esta parte aprenderás a pasar un
 GuideStep { heading: "2. Higher-Order Function", example: Some("let resultado = aplicar(7, |numero| numero * numero);") }] }),
 },
 Challenge {
-title: "Questions",
-category: "Evaluation",
-subtitle: "5 Questions",
+title: "Evaluación",
+category: "Evaluación",
+subtitle: "5 preguntas",
 explanation: "Esta evaluación repasa la sintaxis, la captura del entorno, `move`, `Fn` y el uso de closures como parámetros.",
 task: "Responde correctamente las cinco preguntas para completar la sesión.",
 example: "",

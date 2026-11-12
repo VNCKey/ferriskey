@@ -165,7 +165,7 @@ fn mostrar_preguntas_control_flujo(
         category.corner_radius = egui::CornerRadius::same(10);
         category.show(ui, |ui| {
             ui.label(
-                egui::RichText::new("Evaluation")
+                egui::RichText::new("Evaluación")
                     .size(TextSize::CAPTION)
                     .emphasis()
                     .color(Colors::success()),

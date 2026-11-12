@@ -186,7 +186,7 @@ fn mostrar_preguntas_iteradores(
     );
     ui.add_space(8.0);
     ui.horizontal_wrapped(|ui| {
-        inline_code_chip_color(ui, "Evaluation", Colors::success());
+        inline_code_chip_color(ui, "Evaluación", Colors::success());
         for tag in ["iter", "iter_mut", "into_iter", "map", "collect"] {
             ui.add_space(4.0);
             inline_code_chip_color(ui, tag, Colors::text());

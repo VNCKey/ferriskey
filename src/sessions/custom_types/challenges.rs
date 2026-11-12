@@ -216,9 +216,9 @@ GuideStep { heading: "10. if let", example: Some("if let Estado::Activo = estado
 GuideStep { heading: "11. while let", example: Some("let mut activo = true;\nwhile let true = activo {\n    println!(\"continúa\");\n    activo = false;\n}") }] }),
 },
 Challenge {
-title: "Questions",
-category: "Evaluation",
-subtitle: "5 Questions",
+title: "Evaluación",
+category: "Evaluación",
+subtitle: "5 preguntas",
 explanation: "Esta evaluación repasa Structs, Enums, Traits y Pattern Matching.",
 task: "Responde correctamente las cinco preguntas para completar la sesión.",
 example: "",

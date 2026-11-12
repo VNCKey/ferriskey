@@ -89,9 +89,9 @@ GuideStep { heading: "3. Continuar con Ok", example: Some("let primera = std::fs
 GuideStep { heading: "4. Requisito de la función", example: Some("// La función debe devolver un resultado compatible\nlet contenido = std::fs::read_to_string(\"config.txt\")?;") }] }),
 },
 Challenge {
-title: "Questions",
-category: "Evaluation",
-subtitle: "5 Questions",
+title: "Evaluación",
+category: "Evaluación",
+subtitle: "5 preguntas",
 explanation: "Esta evaluación repasa `panic!`, `Result`, `Ok`, `Err`, `match` y el operador `?`.",
 task: "Responde correctamente las cinco preguntas para completar la sesión.",
 example: "",

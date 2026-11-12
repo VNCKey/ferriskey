@@ -121,8 +121,8 @@ pub const CHALLENGES: &[Challenge] = &[
         }),
     },
     Challenge {
-        title: "Questions",
-        category: "Evaluation",
+        title: "Evaluación",
+        category: "Evaluación",
         subtitle: "10 Questions",
         explanation: "Esta evaluación repasa decisiones, bucles, rangos, `break`, `continue` y `Pattern Matching`.",
         task: "Responde correctamente las diez preguntas para completar la sesión.",

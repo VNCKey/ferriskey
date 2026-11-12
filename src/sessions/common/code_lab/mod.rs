@@ -46,19 +46,8 @@ pub struct CodeLab {
 }
 
 impl CodeLab {
-    /// Dibuja el Code Lab con el enunciado estándar de cada reto.
-    pub fn show(
-        &mut self,
-        ui: &mut egui::Ui,
-        app: &mut AppContext,
-        key: &'static str,
-        challenges: &[Challenge],
-    ) {
-        self.show_with_quiz(ui, app, key, challenges, |_, _, _| {});
-    }
-
-    /// Igual que [`CodeLab::show`], pero delega en `quiz` el dibujo de los
-    /// retos de tipo [`ChallengeKind::Quiz`].
+    /// Dibuja el Code Lab con el enunciado estándar de cada reto; `quiz` pinta
+    /// los retos de tipo [`ChallengeKind::Quiz`].
     pub fn show_with_quiz(
         &mut self,
         ui: &mut egui::Ui,
@@ -150,6 +139,50 @@ impl CodeLab {
         self.tab = SideTab::Statement;
         self.hints_shown = 0;
         self.starter_for = None;
+    }
+}
+
+/// Comprueba con Cargo que los retos con salida esperada están bien escritos:
+/// su solución los supera y su código inicial todavía no.
+#[cfg(test)]
+pub(crate) fn assert_checkable_challenges(challenges: &[Challenge]) {
+    use crate::services::check::check_code;
+
+    for challenge in challenges {
+        let support = challenge.support;
+        let Some(expected) = support.expects else {
+            continue;
+        };
+        let solution = support.solution.unwrap_or_else(|| {
+            panic!(
+                "«{}» espera una salida pero no tiene solución",
+                challenge.title
+            )
+        });
+        let solved = check_code(solution, None, true);
+        assert!(
+            solved.compiled
+                && solved
+                    .program_output
+                    .as_deref()
+                    .unwrap_or_default()
+                    .contains(expected),
+            "la solución de «{}» no supera su comprobación: {solved:?}",
+            challenge.title
+        );
+
+        let starter = check_code(support.starter_code, None, true);
+        let already_passes = starter.compiled
+            && starter
+                .program_output
+                .as_deref()
+                .unwrap_or_default()
+                .contains(expected);
+        assert!(
+            !already_passes,
+            "el código inicial de «{}» ya supera el reto",
+            challenge.title
+        );
     }
 }
 

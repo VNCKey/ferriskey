@@ -81,9 +81,9 @@ kind: ChallengeKind::Guided(Guide { intro: "En esta parte aprenderás a indicar 
 GuideStep { heading: "2. Turbofish", example: Some("let valores = datos.iter().copied().collect::<Vec<_>>();") }] }),
 },
 Challenge {
-title: "Questions",
-category: "Evaluation",
-subtitle: "5 Questions",
+title: "Evaluación",
+category: "Evaluación",
+subtitle: "5 preguntas",
 explanation: "Esta evaluación repasa los modos de iteración, los adaptadores perezosos, los consumidores y los pipelines.",
 task: "Responde correctamente las cinco preguntas para completar la sesión.",
 example: "",

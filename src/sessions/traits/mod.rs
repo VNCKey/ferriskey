@@ -9,6 +9,7 @@ use eframe::egui;
 
 use crate::sessions::common::code_lab::CodeLab;
 use crate::sessions::{Session, SessionId, SessionMeta};
+use crate::ui::{SessionQuestion, mostrar_evaluacion};
 use challenges::CHALLENGES;
 
 pub const ID: SessionId = SessionId("traits");
@@ -30,6 +31,7 @@ static META: SessionMeta = SessionMeta {
 pub struct Traits {
     tab: usize,
     code_lab: CodeLab,
+    quiz: [Option<usize>; 5],
 }
 
 impl Session for Traits {
@@ -47,7 +49,17 @@ impl Session for Traits {
 
     fn show(&mut self, ui: &mut egui::Ui, app: &mut AppContext) {
         if self.in_code_lab() {
-            self.code_lab.show(ui, app, ID.0, CHALLENGES);
+            let Self { code_lab, quiz, .. } = self;
+            code_lab.show_with_quiz(ui, app, ID.0, CHALLENGES, |ui, _app, accent| {
+                mostrar_evaluacion(
+                    ui,
+                    quiz,
+                    &preguntas(),
+                    &["trait", "Display", "derive", "dyn"],
+                    "Comprueba si distingues un contrato de comportamiento de su implementación.",
+                    accent,
+                );
+            });
             return;
         }
 
@@ -66,4 +78,50 @@ impl Session for Traits {
                 ui.add_space(20.0);
             });
     }
+}
+
+fn preguntas() -> [SessionQuestion; 5] {
+    [
+        SessionQuestion {
+            prompt: "1. ¿Qué define un trait?",
+            options: [
+                "Un tipo nuevo con campos",
+                "Un contrato de métodos que los tipos pueden implementar",
+                "Un módulo privado",
+            ],
+            correct: 1,
+        },
+        SessionQuestion {
+            prompt: "2. ¿Qué trait permite usar `{}` en `println!` con tu tipo?",
+            options: ["Debug", "Clone", "Display"],
+            correct: 2,
+        },
+        SessionQuestion {
+            prompt: "3. ¿Qué hace `#[derive(Debug)]`?",
+            options: [
+                "Genera la implementación de Debug automáticamente",
+                "Desactiva el Borrow Checker",
+                "Convierte el struct en un trait",
+            ],
+            correct: 0,
+        },
+        SessionQuestion {
+            prompt: "4. ¿Qué es un `Box<dyn Trait>`?",
+            options: [
+                "Un tipo genérico resuelto al compilar",
+                "Un puntero sin dueño",
+                "Un trait object con dispatch dinámico",
+            ],
+            correct: 2,
+        },
+        SessionQuestion {
+            prompt: "5. ¿Qué ventaja tiene el dispatch estático (`fn f<T: Trait>`)?",
+            options: [
+                "Permite mezclar tipos distintos en un Vec",
+                "No tiene sobrecosto en ejecución",
+                "Usa una vtable",
+            ],
+            correct: 1,
+        },
+    ]
 }

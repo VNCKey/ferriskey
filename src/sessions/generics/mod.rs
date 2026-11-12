@@ -355,7 +355,7 @@ fn mostrar_preguntas_genericos(
     );
     ui.add_space(8.0);
     ui.horizontal_wrapped(|ui| {
-        inline_code_chip_color(ui, "Evaluation", Colors::success());
+        inline_code_chip_color(ui, "Evaluación", Colors::success());
         for tag in ["<T>", "Struct<T>", "impl Trait", "Inference"] {
             ui.add_space(4.0);
             inline_code_chip(ui, tag);

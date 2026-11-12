@@ -71,27 +71,72 @@ No hay que tocar la barra lateral, el router ni el shell.
 
 ## Code Lab
 
-`sessions/common/code_lab` contiene el banco de prácticas (editor, terminal,
-panel lateral). Una sesión guarda un `CodeLab` y describe sus retos como datos:
+`sessions/common/code_lab` es el banco de prácticas que comparten todas las
+sesiones. Una sesión guarda un `CodeLab` y describe sus retos como datos; el
+shell lo dibuja ella no:
 
 ```rust
 pub const CHALLENGES: &[Challenge] = &[Challenge {
-    title: "Borrowing",
+    title: "Tu primer programa",
     kind: ChallengeKind::Guided(Guide { intro: "…", steps: &[/* … */] }),
+    support: Support {
+        hints: &["…"],                 // pestaña Pistas
+        solution: Some("…"),           // pestaña Solución (tras las pistas)
+        criteria: &["Compila sin errores"],
+        starter_code: "fn main() {}",  // se carga si el editor está vacío
+        expects: Some("¡Hola!"),       // salida que valida Comprobar
+        ..Support::NONE
+    },
     // …
 }];
 
-self.code_lab.show(ui, app, ID.0, CHALLENGES);
+self.code_lab.show_with_quiz(ui, app, ID.0, CHALLENGES, |ui, _app, accent| {
+    mostrar_evaluacion(ui, &mut self.quiz, &preguntas(), &["tags"], "intro", accent);
+});
 ```
 
-Las sesiones con instrucciones interactivas propias (Foundations, Conceptos)
-usan `CodeLab::show_custom` y dibujan cada paso ellas mismas.
+Todo lo de `support` es opcional: sin pistas no hay pestaña Pistas. `extra`
+añade contenido interactivo propio bajo el enunciado (analizador de binarios,
+botón «Mostrar Cargo.toml»…). `show_custom` queda para sesiones con contenido
+aún sin migrar a datos (hoy, Conceptos).
+
+Piezas del shell (`code_lab/`): `shell` (maquetación), `header` (encabezado
+único), `steps` (lista de retos y progreso), `side_panel` (Enunciado, Pistas y
+Solución), `output` (Salida y Problemas) y `editor` (números de línea, línea
+actual, guías de sangría, marcas de problemas). La barra principal se pliega a
+un riel de iconos mientras `UiState::in_code_lab` es `true`. El Code Lab es
+siempre oscuro y su resaltado usa el tema **Brasa**
+(`assets/syntaxes/Brasa.tmTheme`, `ui::code_editor::cargar_temas`).
+
+### Comprobación del código
+
+`cargo check --message-format=json` se ejecuta en un hilo
+(`services::check::check_code`, sobre el proyecto abierto o uno temporal) y
+`core::diagnostic::parse_cargo_json` lo convierte en `Diagnostic` con el
+mensaje en español de los errores más comunes y la sesión que los explica. El
+estado vive en `AppContext::check`; el botón **Comprobar** lo usa para decidir
+si un reto queda superado. `assert_checkable_challenges` (solo tests) verifica
+con Cargo que la solución de cada reto con `expects` lo supera y su código
+inicial no.
+
+### Progreso
+
+`core::progress::Progress` guarda los retos superados por id de sesión y viaja
+en `session.json` junto a las `EditorOptions` (`#[serde(default)]`: las
+sesiones guardadas antes siguen cargando).
+
+## Teoría
+
+`ui::reading` reúne los componentes de las páginas de teoría: columna de
+lectura de 760 px, cabecera, ficha de datos, pilares, línea de pasos, lista
+de herramientas e idea central. La teoría de la sesión 1
+(`sessions/foundations/entorno.rs`) es el ejemplo a seguir.
 
 ## Trabajo en segundo plano
 
 La interfaz nunca espera a un proceso ni a la red:
 
-- Los comandos de la terminal y `cargo run` se lanzan con
+- Los comandos de la terminal, `cargo run` y `cargo check` se lanzan con
   `services::tasks::TaskManager` y escriben su salida en un `SharedOutput`.
 - El explorador de crates.io pide los datos con `services::crates_api` en un
   hilo y recibe el resultado por un canal (`mpsc`) que consulta en cada frame.
@@ -99,8 +144,8 @@ La interfaz nunca espera a un proceso ni a la red:
 ## Persistencia y datos del usuario
 
 - Proyectos creados desde la terminal: `Documentos/FerrisPE/Projects`.
-- Última sesión (proyecto y archivo abiertos): carpeta de configuración del
-  sistema, en `session.json`.
+- Última sesión (proyecto y archivo abiertos), tema, progreso del curso y
+  opciones del editor: carpeta de configuración del sistema, en `session.json`.
 
 Al arrancar se migran los proyectos de la carpeta antigua
 `Documentos/FerrisKey/Projects` (sin sobrescribir nada) y, si todavía no hay

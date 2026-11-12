@@ -110,9 +110,9 @@ GuideStep { heading: "2. Inferir la llamada", example: Some("let numero = identi
 GuideStep { heading: "3. Mismo código, otro tipo", example: Some("let numero = identidad(5);\nlet texto = identidad(\"Rust\");") }] }),
 },
 Challenge {
-title: "Questions",
-category: "Evaluation",
-subtitle: "5 Questions",
+title: "Evaluación",
+category: "Evaluación",
+subtitle: "5 preguntas",
 explanation: "Esta evaluación repasa funciones genéricas, `Structs` genéricas, `impl Trait` e inferencia de tipos.",
 task: "Responde correctamente las cinco preguntas para completar la sesión.",
 example: "",

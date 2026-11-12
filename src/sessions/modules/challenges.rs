@@ -143,9 +143,9 @@ pub const CHALLENGES: &[Challenge] = &[
         }),
     },
     Challenge {
-        title: "Questions",
-        category: "Evaluation",
-        subtitle: "5 Questions",
+        title: "Evaluación",
+        category: "Evaluación",
+        subtitle: "5 preguntas",
         explanation: "La evaluación repasa los conceptos principales de Modules & Visibility.",
         task: "Responde correctamente las cinco preguntas para completar la sesión.",
         example: "",

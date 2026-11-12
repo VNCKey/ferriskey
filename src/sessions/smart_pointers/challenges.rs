@@ -166,9 +166,9 @@ let texto: &str = referencia;
         }),
     },
     Challenge {
-        title: "Questions",
-        category: "Evaluation",
-        subtitle: "5 Questions",
+        title: "Evaluación",
+        category: "Evaluación",
+        subtitle: "5 preguntas",
         explanation: "Esta evaluación repasa `Box<T>`, `Rc<T>`, `Arc<T>`, `RefCell<T>` y la combinación de propiedad compartida con mutabilidad interior.",
         task: "Responde correctamente las cinco preguntas para completar la sesión.",
         example: "",

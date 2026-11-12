@@ -8,21 +8,33 @@ FerrisPE es una aplicación de escritorio multiplataforma desarrollada en Rust c
 
 ## Plan de Estudios Integrado
 
-FerrisPE incluye un currículo estructurado progresivamente sin tecnicismos redundantes:
+FerrisPE incluye 18 sesiones en tres niveles. Cada una tiene teoría, un Code Lab con retos (pistas, solución y, en algunos, comprobación automática del código) y una evaluación.
 
-1. **Pilares & Entorno**: Cargo, Estructura del proyecto, Tiempos de compilación y perfiles (`dev` vs `release`).
-2. **Conceptos**: Variables, Mutabilidad, Tipos Primitivos, Scopes y Expresiones.
-3. **Memoria & Ownership**: Reglas de Ownership, Borrowing (`&` vs `&mut`), Stack vs Heap y `String` vs `&str`.
-4. **Módulos & Visibilidad**: Estructura de módulos (`mod`), Visibilidad (`pub`), Rutas y Patrón Facade.
-5. **Tipos Compuestos**: Tuplas, Arrays estáticos y Slices (`&[T]`).
-6. **Colecciones**: Vectores (`Vec<T>`), Mapas Hash (`HashMap<K, V>`) y Simulador interactivo de capacidad.
-7. **Control de Flujo**: Condicionales `if/else`, Bucles (`loop`, `while`, `for`) y Expresiones `match`.
-8. **Closures**: Captura de entorno, Parámetros y Movimiento de Ownership (`move`).
-9. **Iteradores**: Modos `.iter()`, `.iter_mut()`, `.into_iter()`, Adaptadores Lazy y Consumidores Cero Costo.
-10. **Custom Types**: Definición e implementación (`impl`) de Structs, Enums y Traits.
-11. **Error Handling**: Manejo idiomático con `Option<T>`, `Result<T, E>` y el operador `?`.
-12. **Generics**: Funciones genéricas, Estructuras genéricas y Restricciones de Traits (*Trait Bounds* `<T: Trait>`).
-13. **Traits**: Derivación automática con `#[derive(...)]`, Traits Estándar (`Display`, `Clone`, `From`) y Despacho Estático vs Dinámico (`dyn Trait`).
+**Fundamentos**
+1. **Rust Foundations**: qué es Rust, rustup, Cargo, tu primer programa, `Cargo.toml`, `debug` vs `release` y toolchains.
+2. **Conceptos**: variables, mutabilidad, tipos, macros, scopes, expresiones, comentarios y funciones.
+3. **Memoria y ownership**: Stack y Heap, Copy y Move, Borrowing y `String` vs `&str`.
+4. **Módulos y visibilidad**: `mod`, `pub`, rutas y el patrón Facade.
+5. **Tipos compuestos**: arrays, tuplas, colecciones (`Vec`, `HashMap`) y slices.
+6. **Control de flujo**: `if`, bucles y `match`.
+
+**Intermedio**
+
+7. **Funciones y closures**: captura del entorno y `move`.
+8. **Iteradores**: `.iter()`, `.iter_mut()`, `.into_iter()`, adaptadores y consumidores.
+9. **Tipos personalizados**: structs, enums, traits e `impl`.
+10. **Manejo de errores**: `Option`, `Result` y el operador `?`.
+11. **Genéricos**: funciones y estructuras genéricas y *trait bounds*.
+12. **Traits**: `#[derive]`, traits estándar (`Display`) y `dyn Trait`.
+
+**Avanzado**
+
+13. **Lifetimes**: referencias válidas, `'a`, elisión y `'static`.
+14. **Testing**: pruebas unitarias, de integración, doc-tests y comandos de `cargo test`.
+15. **Cargo y workspaces**: paquetes, features, workspaces y perfiles de compilación.
+16. **Smart pointers**: `Box<T>`, `Rc`/`Arc`, `RefCell<T>`, `Deref` y `Drop`.
+17. **Concurrencia**: hilos, paso de mensajes, estado compartido, `Send` y `Sync`.
+18. **Async / await**: futuros y `.await`, el runtime Tokio, `join!`/`select!` y código bloqueante.
 
 ---
 
