@@ -9,6 +9,7 @@ pub mod fonts;
 pub mod layout;
 pub mod modal;
 pub mod palette;
+pub mod reading;
 pub mod section;
 pub mod svg_loader;
 pub mod table;

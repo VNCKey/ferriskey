@@ -40,25 +40,16 @@ pub mod icons {
 
 /// Diagramas SVG usados por las sesiones.
 pub mod diagrams {
-    pub const ANALYZER: &[u8] = include_bytes!("../assets/diagramas/analyzer.svg");
-    pub const CARGO2: &[u8] = include_bytes!("../assets/diagramas/cargo2.svg");
-    pub const CLIPPY: &[u8] = include_bytes!("../assets/diagramas/clippy.svg");
     pub const COMPILACION_RUSTC: &[u8] =
         include_bytes!("../assets/diagramas/compilacion_rustc.svg");
     pub const COMPILE_TIME: &[u8] = include_bytes!("../assets/diagramas/compile_time.svg");
     pub const CONFIG: &[u8] = include_bytes!("../assets/diagramas/config.svg");
-    pub const CRATES: &[u8] = include_bytes!("../assets/diagramas/crates.svg");
-    pub const DOC: &[u8] = include_bytes!("../assets/diagramas/doc.svg");
-    pub const ERROR: &[u8] = include_bytes!("../assets/diagramas/error.svg");
     pub const FN_MAIN: &[u8] = include_bytes!("../assets/diagramas/diagrama_fn_main.svg");
-    pub const FORMAT2: &[u8] = include_bytes!("../assets/diagramas/format2.svg");
     pub const HEAP: &[u8] = include_bytes!("../assets/diagramas/diagrama_heap.svg");
     pub const LET_IMMUT: &[u8] = include_bytes!("../assets/diagramas/diagrama_let_immut.svg");
     pub const LET_MUT: &[u8] = include_bytes!("../assets/diagramas/diagrama_let_mut.svg");
     pub const LIB: &[u8] = include_bytes!("../assets/diagramas/diagrama_lib.svg");
     pub const RUN_TIME: &[u8] = include_bytes!("../assets/diagramas/run_time.svg");
-    pub const RUSTC: &[u8] = include_bytes!("../assets/diagramas/rustc.svg");
-    pub const RUSTUP: &[u8] = include_bytes!("../assets/diagramas/rustup.svg");
     pub const STACK: &[u8] = include_bytes!("../assets/diagramas/diagrama_stack.svg");
     pub const VIEW: &[u8] = include_bytes!("../assets/diagramas/view.svg");
 }

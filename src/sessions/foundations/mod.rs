@@ -21,7 +21,7 @@ static META: SessionMeta = SessionMeta {
     id: ID,
     label: "Rust Foundations",
     title: "Rust Foundations",
-    tabs: &[("Rust Ecosystem", TAB_ECOSYSTEM), ("Crates", TAB_CRATES)],
+    tabs: &[("Teoría", TAB_ECOSYSTEM), ("Crates", TAB_CRATES)],
     code_lab_tab: TAB_CODE_LAB,
     starter_code: "",
 };
@@ -64,11 +64,7 @@ impl Session for Foundations {
         match self.tab {
             TAB_CODE_LAB => code_lab::show(ui, app, &mut self.code_lab, &mut self.quiz),
             TAB_CRATES => self.crates.show(ui, app),
-            _ => {
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    entorno::mostrar_pilares_entorno_contenido(ui, app);
-                });
-            }
+            _ => entorno::mostrar(ui),
         }
     }
 }

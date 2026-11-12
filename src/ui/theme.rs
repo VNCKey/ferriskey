@@ -114,7 +114,7 @@ impl TextSize {
     pub const TITLE: f32 = 24.0;
     /// Títulos destacados; título de la portada en ventanas estrechas.
     pub const DISPLAY: f32 = 28.0;
-    /// Título principal de la portada. Solo aparece una vez en toda la app.
+    /// Título principal de la portada y de cada página de teoría.
     pub const HERO: f32 = 44.0;
 }
 
